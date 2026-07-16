@@ -24,7 +24,7 @@
   button{font-family:inherit; cursor:pointer; border:none; background:none;}
   input,select,textarea{font-family:inherit;}
 
-  #app{max-width:520px; margin:0 auto; min-height:100vh; position:relative;}
+  #app{max-width:520px; margin:0 auto; min-height:100vh; min-height:100dvh; position:relative;}
   .screen{padding:16px 16px calc(96px + env(safe-area-inset-bottom));}
 
   /* ---------- shared ---------- */
@@ -101,7 +101,7 @@
   .sos-fab:active{transform:scale(.96);}
 
   /* ---------- onboarding ---------- */
-  .ob-wrap{min-height:100vh; display:flex; flex-direction:column; padding:22px 20px calc(24px + env(safe-area-inset-bottom));}
+  .ob-wrap{min-height:100vh; min-height:100dvh; display:flex; flex-direction:column; padding:22px 20px calc(24px + env(safe-area-inset-bottom));}
   .ob-progress{display:flex; gap:6px; margin-bottom:22px;}
   .ob-progress .seg{flex:1; height:4px; border-radius:99px; background:var(--border);}
   .ob-progress .seg.on{background:var(--mint);}
