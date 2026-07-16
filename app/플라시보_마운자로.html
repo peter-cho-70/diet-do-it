@@ -1,0 +1,1653 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<title>플라시보 마운자로 — 자기관리 리추얼</title>
+<style>
+  :root{
+    --navy:#0f172a; --navy2:#1b2a4a; --navy-light:#334155;
+    --mint:#14b8a6; --mint-light:#ccfbf1; --mint-dark:#0f766e;
+    --amber:#f59e0b; --amber-light:#fef3c7;
+    --danger:#ef4444;
+    --bg:#f4f7f9; --card:#ffffff; --border:#e2e8f0;
+    --radius:18px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{
+    margin:0; background:var(--bg); color:var(--navy);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Pretendard","Apple SD Gothic Neo",Roboto,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,p{margin:0;}
+  button{font-family:inherit; cursor:pointer; border:none; background:none;}
+  input,select,textarea{font-family:inherit;}
+
+  #app{max-width:520px; margin:0 auto; min-height:100vh; position:relative;}
+  .screen{padding:16px 16px calc(96px + env(safe-area-inset-bottom));}
+
+  /* ---------- shared ---------- */
+  .card{background:var(--card); border-radius:var(--radius); border:1px solid var(--border); padding:18px; box-shadow:0 1px 3px rgba(15,23,42,.05); margin-bottom:14px;}
+  .card-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;}
+  .card-head h2{font-size:1rem; font-weight:800;}
+  .tag{font-size:.65rem; font-weight:700; padding:3px 9px; border-radius:999px; background:var(--mint-light); color:var(--mint-dark);}
+  .muted{color:var(--navy-light); font-size:.8rem; line-height:1.55;}
+  .btn{background:var(--mint); color:#fff; font-weight:700; font-size:.85rem; padding:12px 16px; border-radius:12px; transition:transform .05s;}
+  .btn:active{transform:scale(.97);}
+  .btn.block{width:100%;}
+  .btn.secondary{background:var(--bg); color:var(--navy); border:1px solid var(--border);}
+  .btn.amber{background:var(--amber); color:#fff;}
+  .btn.ghost{background:transparent; color:var(--mint-dark); border:1px solid var(--mint);}
+  .btn.small{padding:8px 12px; font-size:.75rem;}
+  .btn:disabled{opacity:.4;}
+  .divider{height:1px; background:var(--border); margin:14px 0;}
+  .pill{display:inline-block; padding:6px 11px; border-radius:999px; background:var(--bg); border:1px solid var(--border); font-size:.72rem; font-weight:700; color:var(--navy-light);}
+  .pill.on{background:var(--mint); color:#fff; border-color:var(--mint);}
+  .chip-row{display:flex; flex-wrap:wrap; gap:8px;}
+  .row{display:flex; align-items:center; gap:8px;}
+  .row.between{justify-content:space-between;}
+  .big-number{font-size:1.7rem; font-weight:800; color:var(--navy); line-height:1.1;}
+  .badge-mode{font-size:.62rem; font-weight:700; padding:3px 8px; border-radius:6px;}
+  .badge-mode.injection{background:#e0e7ff; color:#3730a3;}
+  .badge-mode.oral{background:#fef3c7; color:#92400e;}
+  .fasting-pill{display:inline-block; padding:6px 11px; border-radius:999px; font-size:.72rem; font-weight:700; margin-top:8px;}
+
+  /* ---------- header / app bar ---------- */
+  .app-header{display:flex; align-items:center; justify-content:space-between; padding:6px 2px 16px;}
+  .app-header .brand{display:flex; align-items:center; gap:8px;}
+  .app-header .logo{width:34px; height:34px; border-radius:10px; background:linear-gradient(135deg,var(--navy),var(--mint-dark)); display:flex; align-items:center; justify-content:center; font-size:1.1rem;}
+  .app-header h1{font-size:1rem; font-weight:800;}
+  .app-header .sub{font-size:.68rem; color:var(--navy-light);}
+  .icon-btn{width:36px; height:36px; border-radius:10px; background:var(--card); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; font-size:1rem;}
+
+  /* ---------- streak strip ---------- */
+  .streak-strip{display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-bottom:14px;}
+  .streak-tile{background:linear-gradient(135deg,var(--navy) 0%,#1e2b45 100%); color:#fff; border-radius:16px; padding:14px 8px; text-align:center;}
+  .streak-tile .label{font-size:.63rem; opacity:.75; margin-bottom:5px;}
+  .streak-tile .value{font-size:1.25rem; font-weight:800; color:var(--mint-light);}
+
+  /* ---------- ritual card ---------- */
+  .ritual-card{background:linear-gradient(160deg,#0f172a,#1e2b45 60%,#164e46); color:#fff; text-align:center; position:relative; overflow:hidden;}
+  .ritual-card .card-head h2{color:#fff;}
+  .ritual-btn{width:150px; height:150px; border-radius:50%; margin:6px auto 14px; background:radial-gradient(circle at 35% 30%, #2dd4bf, #0f766e 70%); display:flex; align-items:center; justify-content:center; flex-direction:column; box-shadow:0 0 0 8px rgba(45,212,191,.12), 0 8px 24px rgba(0,0,0,.35); font-size:2.4rem; transition:transform .15s;}
+  .ritual-btn:active{transform:scale(.96);}
+  .ritual-btn.done{background:radial-gradient(circle at 35% 30%, #475569, #1e293b 70%); box-shadow:0 0 0 8px rgba(148,163,184,.1);}
+  .ritual-btn .txt{font-size:.68rem; font-weight:700; margin-top:6px;}
+  .ritual-msg{font-size:.82rem; opacity:.85; line-height:1.5; padding:0 10px;}
+  .ritual-countdown{font-size:3rem; font-weight:800; color:var(--mint-light);}
+
+  /* ---------- mission card ---------- */
+  .food-chip-row{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;}
+  .food-chip{background:var(--mint-light); color:var(--mint-dark); font-weight:700; font-size:.76rem; padding:8px 12px; border-radius:12px;}
+  .mission-item{display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid var(--border);}
+  .mission-item:last-child{border-bottom:none;}
+  .check-dot{width:22px; height:22px; border-radius:50%; border:2px solid var(--border); display:flex; align-items:center; justify-content:center; font-size:.68rem; flex-shrink:0; color:#fff;}
+  .check-dot.done{background:var(--mint); border-color:var(--mint);}
+  .mission-item.done span{color:var(--navy-light); text-decoration:line-through;}
+
+  /* ---------- checklist ---------- */
+  .checklist-item{display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--border); font-size:.85rem; font-weight:600;}
+  .checklist-item:last-child{border-bottom:none;}
+  .checklist-item.done span.label{color:var(--navy-light); text-decoration:line-through;}
+
+  /* ---------- bottom nav ---------- */
+  .bottom-nav{position:fixed; left:0; right:0; bottom:0; max-width:520px; margin:0 auto; background:rgba(15,23,42,.96); backdrop-filter:blur(6px); display:flex; padding:8px 6px calc(8px + env(safe-area-inset-bottom)); z-index:40;}
+  .bottom-nav button{flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; color:#94a3b8; font-size:.62rem; font-weight:700; padding:6px 0; border-radius:10px;}
+  .bottom-nav button .ic{font-size:1.15rem;}
+  .bottom-nav button.active{color:var(--mint-light);}
+
+  .sos-fab{position:fixed; right:16px; bottom:78px; max-width:520px; margin:0 auto; z-index:41; background:linear-gradient(135deg,#f59e0b,#ef4444); color:#fff; font-weight:800; font-size:.82rem; padding:14px 18px; border-radius:999px; box-shadow:0 8px 20px rgba(239,68,68,.35); display:flex; align-items:center; gap:6px;}
+  .sos-fab:active{transform:scale(.96);}
+
+  /* ---------- onboarding ---------- */
+  .ob-wrap{min-height:100vh; display:flex; flex-direction:column; padding:22px 20px calc(24px + env(safe-area-inset-bottom));}
+  .ob-progress{display:flex; gap:6px; margin-bottom:22px;}
+  .ob-progress .seg{flex:1; height:4px; border-radius:99px; background:var(--border);}
+  .ob-progress .seg.on{background:var(--mint);}
+  .ob-step{flex:1;}
+  .ob-step h2{font-size:1.3rem; font-weight:800; line-height:1.35; margin-bottom:10px;}
+  .ob-step .lead{font-size:.88rem; color:var(--navy-light); line-height:1.6; margin-bottom:18px;}
+  .fact-box{background:var(--mint-light); border-radius:14px; padding:14px 16px; font-size:.8rem; color:var(--mint-dark); line-height:1.55; margin-bottom:16px;}
+  .field{margin-bottom:14px;}
+  .field label{display:block; font-size:.76rem; font-weight:700; color:var(--navy-light); margin-bottom:6px;}
+  .field input, .field select{width:100%; padding:11px; border-radius:11px; border:1px solid var(--border); font-size:.9rem; background:#fff;}
+  .field-row{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .goal-opt{display:flex; gap:8px; margin-bottom:14px;}
+  .goal-opt button{flex:1; padding:12px 6px; border-radius:12px; border:1.5px solid var(--border); font-size:.78rem; font-weight:700; color:var(--navy-light); background:#fff;}
+  .goal-opt button.sel{border-color:var(--mint); background:var(--mint-light); color:var(--mint-dark);}
+  .safety-list{list-style:none; padding:0; margin:0 0 16px;}
+  .safety-list li{display:flex; gap:10px; padding:9px 0; border-bottom:1px dashed var(--border); font-size:.8rem; line-height:1.5;}
+  .safety-list li:last-child{border:none;}
+  .safety-list .ic{flex-shrink:0;}
+  .consent-row{display:flex; align-items:flex-start; gap:10px; background:var(--bg); border-radius:12px; padding:12px; margin-bottom:16px; font-size:.78rem; line-height:1.5;}
+  .ob-nav{display:flex; gap:10px; margin-top:auto; padding-top:10px;}
+  .ob-nav .btn{flex:1;}
+
+  /* ---------- SOS full screen ---------- */
+  .sos-screen{position:fixed; inset:0; background:linear-gradient(180deg,#0f172a,#111c33 40%,#0b1120); color:#e2e8f0; z-index:60; overflow-y:auto; padding:18px 20px calc(28px + env(safe-area-inset-bottom));}
+  .sos-top{display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;}
+  .sos-close{width:34px; height:34px; border-radius:50%; background:rgba(255,255,255,.08); color:#fff; display:flex; align-items:center; justify-content:center;}
+  .sos-title{font-size:1.25rem; font-weight:800; color:#fff; line-height:1.4; margin-bottom:6px;}
+  .sos-sub{font-size:.82rem; color:#94a3b8; line-height:1.55; margin-bottom:22px;}
+  .sos-option{display:flex; gap:14px; align-items:center; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.08); border-radius:16px; padding:16px; margin-bottom:12px;}
+  .sos-option .ic{font-size:1.6rem; width:44px; text-align:center;}
+  .sos-option .txt h3{font-size:.92rem; color:#fff; font-weight:800; margin-bottom:3px;}
+  .sos-option .txt p{font-size:.74rem; color:#94a3b8; line-height:1.5;}
+  .wave-box{background:radial-gradient(circle at 50% 30%, rgba(20,184,166,.25), transparent 70%); border-radius:20px; padding:34px 20px; text-align:center; margin-bottom:20px;}
+  .wave-time{font-size:2.6rem; font-weight:800; color:#5eead4; font-variant-numeric:tabular-nums;}
+  .wave-msg{font-size:.85rem; color:#cbd5e1; margin-top:10px; min-height:24px;}
+  .wave-svg{width:100%; height:64px; margin:16px 0 4px;}
+  .game-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:20px 0;}
+  .game-cell{aspect-ratio:1; border-radius:16px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.1);}
+  .game-cell.hit{background:var(--mint); box-shadow:0 0 0 4px rgba(20,184,166,.25);}
+  .game-stat{display:flex; justify-content:space-between; font-size:.82rem; color:#94a3b8; margin-bottom:6px;}
+  .halt-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px;}
+  .halt-opt{background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1); border-radius:14px; padding:16px 10px; text-align:center; color:#e2e8f0;}
+  .halt-opt .ic{font-size:1.5rem; display:block; margin-bottom:6px;}
+  .halt-opt .name{font-size:.78rem; font-weight:700;}
+  .halt-result{background:rgba(255,255,255,.06); border-radius:16px; padding:18px; margin-bottom:16px; font-size:.85rem; line-height:1.65; color:#e2e8f0;}
+  .delivery-chip-row{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:18px;}
+  .delivery-chip{padding:9px 14px; border-radius:12px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.1); font-size:.8rem; color:#e2e8f0;}
+  .delivery-chip.sel{background:var(--mint); border-color:var(--mint); color:#04241f; font-weight:800;}
+  .delivery-progress{background:rgba(255,255,255,.06); border-radius:16px; padding:22px; text-align:center; margin-bottom:16px;}
+  .delivery-progress .stage{font-size:.95rem; font-weight:700; color:#5eead4; margin-bottom:14px;}
+  .prog-bar{height:8px; border-radius:99px; background:rgba(255,255,255,.1); overflow:hidden;}
+  .prog-bar .fill{height:100%; background:linear-gradient(90deg,#14b8a6,#5eead4); transition:width .3s;}
+  .imagine-step{background:rgba(255,255,255,.06); border-radius:16px; padding:20px; margin-bottom:16px; text-align:center;}
+  .imagine-step .em{font-size:2.2rem; margin-bottom:10px;}
+  .imagine-step p{font-size:.92rem; line-height:1.6; color:#e2e8f0;}
+  .sos-done{text-align:center; padding:26px 10px;}
+  .sos-done .badge{font-size:3rem; margin-bottom:14px;}
+  .sos-done h2{color:#fff; font-size:1.2rem; margin-bottom:8px;}
+  .sos-done p{color:#94a3b8; font-size:.85rem; line-height:1.6; margin-bottom:22px;}
+
+  /* ---------- learn screen ---------- */
+  .learn-hero{background:linear-gradient(135deg,#0f172a,#164e46); color:#fff; border-radius:20px; padding:22px; margin-bottom:16px;}
+  .learn-hero h2{font-size:1.15rem; font-weight:800; line-height:1.4; margin-bottom:8px;}
+  .learn-hero p{font-size:.82rem; color:#cbd5e1; line-height:1.6;}
+  .lever-card{display:flex; gap:12px; margin-bottom:12px;}
+  .lever-num{flex-shrink:0; width:34px; height:34px; border-radius:10px; background:var(--mint); color:#fff; font-weight:800; display:flex; align-items:center; justify-content:center; font-size:.9rem;}
+  .lever-card .body h3{font-size:.88rem; font-weight:800; margin-bottom:4px;}
+  .lever-card .body p{font-size:.79rem; color:var(--navy-light); line-height:1.6;}
+  .lever-card .body .src{font-size:.68rem; color:var(--mint-dark); font-weight:700; margin-top:4px;}
+  .tl{position:relative; margin:6px 0 4px; padding-left:30px;}
+  .tl::before{content:""; position:absolute; left:9px; top:4px; bottom:4px; width:2px; background:var(--border);}
+  .tl .item{position:relative; padding:0 0 18px;}
+  .tl .item:last-child{padding-bottom:0;}
+  .tl .dot{position:absolute; left:-25px; top:2px; width:14px; height:14px; border-radius:50%; background:var(--mint); border:3px solid #fff; box-shadow:0 0 0 2px var(--mint);}
+  .tl .yr{font-size:.7rem; font-weight:800; color:var(--mint-dark);}
+  .tl h4{font-size:.86rem; font-weight:800; margin:2px 0 3px; color:var(--navy);}
+  .tl p{font-size:.76rem; color:var(--navy-light); line-height:1.55;}
+  .safety-note{background:var(--navy); color:#e2e8f0; border-radius:16px; padding:16px 18px; font-size:.76rem; line-height:1.6;}
+  .safety-note strong{color:#fff;}
+
+  /* ---------- GLP-1 encyclopedia menu ---------- */
+  .topic-menu-cat{font-size:.7rem; font-weight:800; color:var(--navy-light); text-transform:uppercase; letter-spacing:.04em; margin:18px 2px 8px;}
+  .topic-row{display:flex; align-items:center; gap:12px; background:var(--card); border:1px solid var(--border); border-radius:14px; padding:13px 15px; margin-bottom:8px;}
+  .topic-row:active{transform:scale(.98);}
+  .topic-row .num{width:26px; height:26px; border-radius:8px; background:var(--mint-light); color:var(--mint-dark); font-weight:800; font-size:.72rem; display:flex; align-items:center; justify-content:center; flex-shrink:0;}
+  .topic-row .ic{font-size:1.05rem; flex-shrink:0;}
+  .topic-row .t{flex:1; font-size:.83rem; font-weight:700; color:var(--navy);}
+  .topic-row .arrow{color:var(--navy-light); font-size:.9rem;}
+  .topic-detail-head{display:flex; align-items:center; gap:10px; margin-bottom:6px;}
+  .topic-back{width:34px; height:34px; border-radius:10px; background:var(--card); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; flex-shrink:0;}
+  .topic-detail-title{font-size:1.05rem; font-weight:800; color:var(--navy); line-height:1.4;}
+  .topic-detail-num{font-size:.68rem; font-weight:800; color:var(--mint-dark); margin-bottom:2px;}
+  .data-table-wrap{overflow-x:auto; margin:12px 0; border-radius:12px;}
+  .data-table{border-collapse:collapse; width:100%; min-width:480px; font-size:.72rem;}
+  .data-table thead th{background:var(--navy); color:#fff; padding:9px 10px; text-align:left; font-weight:700;}
+  .data-table tbody td{padding:9px 10px; border-bottom:1px solid var(--border); vertical-align:top; color:var(--navy);}
+  .data-table tbody tr:nth-child(even){background:var(--bg);}
+  .badge-risk{display:inline-block; font-size:.62rem; font-weight:700; padding:2px 8px; border-radius:10px; white-space:nowrap;}
+  .badge-risk.hi{background:#fde2e2; color:#b23838;}
+  .badge-risk.mid{background:#fdeede; color:#b9741f;}
+  .badge-risk.lo{background:var(--mint-light); color:var(--mint-dark);}
+  .bar-row{margin-bottom:12px;}
+  .bar-row .lbl{display:flex; justify-content:space-between; font-size:.76rem; margin-bottom:5px; color:var(--navy-light); font-weight:700;}
+  .bar-track{height:12px; border-radius:8px; background:var(--bg); border:1px solid var(--border); overflow:hidden;}
+  .bar-fill{height:100%; background:linear-gradient(90deg,var(--mint),#5eead4);}
+  .two-col{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:12px 0;}
+  .mini-card{border:1px solid var(--border); border-radius:12px; padding:12px; background:var(--bg);}
+  .mini-card h4{font-size:.8rem; color:var(--navy); margin-bottom:4px;}
+  .mini-card p{font-size:.72rem; color:var(--navy-light); line-height:1.55;}
+  .warn-box{background:var(--amber-light); border:1px solid #f2dcb6; border-radius:14px; padding:14px 16px; margin-top:12px; font-size:.76rem; line-height:1.65; color:#92400e;}
+  .warn-box strong{color:#b9741f;}
+  .hook-box{background:linear-gradient(135deg,#1b2a4a,#164e46); color:#eaf4ec; border-radius:16px; padding:18px 20px; margin:14px 0;}
+  .hook-box .big{font-size:1rem; font-weight:800; color:#fff; margin-bottom:6px;}
+  .hook-box p{font-size:.8rem; color:#d3e6df; line-height:1.6;}
+
+  /* ---------- history ---------- */
+  .hist-stat-row{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px;}
+  .hist-stat{background:var(--card); border:1px solid var(--border); border-radius:14px; padding:14px; text-align:center;}
+  .hist-stat .n{font-size:1.4rem; font-weight:800; color:var(--navy);}
+  .hist-stat .l{font-size:.68rem; color:var(--navy-light); margin-top:3px;}
+  .log-item{display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--border); font-size:.8rem;}
+  .log-item:last-child{border-bottom:none;}
+  .log-item .d{color:var(--navy-light); font-size:.72rem;}
+  .empty-hint{text-align:center; color:var(--navy-light); font-size:.8rem; padding:30px 10px;}
+
+  .disclaimer{font-size:.68rem; color:var(--navy-light); text-align:center; margin-top:14px; line-height:1.6; padding:0 6px;}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+const STORAGE_KEY = 'pm_placebo_mounjaro_v1';
+const WEEKDAY_LABELS = ['일','월','화','수','목','금','토'];
+
+const DRUG_CONFIG = {
+  mounjaro:      { label:'마운자로 (티르제파타이드)', route:'injection', frequency:'weekly', doseSteps:['2.5mg','5mg','7.5mg','10mg','12.5mg','15mg'], fastingTimer:false },
+  wegovy_inj:    { label:'위고비 주사 (세마글루타이드)', route:'injection', frequency:'weekly', doseSteps:['0.25mg','0.5mg','1mg','1.7mg','2.4mg'], fastingTimer:false },
+  wegovy_oral:   { label:'경구 위고비 (경구 세마글루타이드)', route:'oral', frequency:'daily', doseSteps:['3mg','7mg','14mg','25mg','50mg'], fastingTimer:true },
+  orforglipron:  { label:'파운다요 (오르포글리프론)', route:'oral', frequency:'daily', doseSteps:['3mg','6mg','12mg','36mg','45mg'], fastingTimer:false }
+};
+const INJECTION_SITES = ['복부 좌측','복부 우측','허벅지 좌측','허벅지 우측','팔 좌측','팔 우측'];
+
+const DEFAULT_STATE = () => ({
+  schemaVersion: 1,
+  profile: null,
+  doses: [],
+  rituals: [],
+  sosSessions: [],
+  missions: [],
+  streak: { current: 0, best: 0, lastActiveDate: null }
+});
+
+let state = loadState();
+let view = 'home';           // home | learn | history | settings
+let ob = { step: 0 };        // onboarding runtime
+let ritualAnim = null;       // 'countdown' | null
+let sos = null;              // sos flow runtime object, null when closed
+let learnTopic = null;       // GLP-1 백과사전 상세 화면 키, null이면 목록
+let gameTimerId = null, gameTickId = null;
+let urgeTimerId = null;
+let deliveryTimerId = null;
+let fastingIntervalId = null;
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return DEFAULT_STATE();
+    return Object.assign(DEFAULT_STATE(), JSON.parse(raw));
+  }catch(e){ return DEFAULT_STATE(); }
+}
+function saveState(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+/* ---------- date helpers ---------- */
+function todayStr(){ const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function nowTime(){ const d=new Date(); return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; }
+function toDate(str){ const [y,m,d]=str.split('-').map(Number); return new Date(y,m-1,d); }
+function addDays(str,n){ const d=toDate(str); d.setDate(d.getDate()+n); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function diffDays(a,b){ return Math.round((toDate(b)-toDate(a))/86400000); }
+function fmtShort(str){ const d=toDate(str); return `${d.getMonth()+1}/${d.getDate()}`; }
+
+function vibrate(pattern){ if(navigator.vibrate) navigator.vibrate(pattern); }
+function beep(freq=880,dur=0.12){
+  try{
+    const ctx = new (window.AudioContext||window.webkitAudioContext)();
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type='sine'; o.frequency.value=freq;
+    o.connect(g); g.connect(ctx.destination);
+    g.gain.setValueAtTime(0.15, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime+dur);
+    o.start(); o.stop(ctx.currentTime+dur);
+  }catch(e){}
+}
+
+/* ---------- real medication helpers ---------- */
+function computeNextInjectionDate(){
+  const p = state.profile;
+  const injDoses = state.doses.filter(d=>d.done).sort((a,b)=> a.date<b.date?1:-1);
+  let d;
+  if(injDoses.length>0){ d = addDays(injDoses[0].date, 7); }
+  else{ d = p.startDate; while(toDate(d).getDay() !== p.doseDay){ d = addDays(d,1); } }
+  while(diffDays(d, todayStr()) > 0){ d = addDays(d,7); }
+  return d;
+}
+function isDoseTakenOn(dateStr){ return state.doses.some(d=>d.date===dateStr && d.done); }
+function computeNextTitrationDate(){
+  return addDays(state.profile.doseStartDate, 28);
+}
+function nextDoseStep(){
+  const cfg = DRUG_CONFIG[state.profile.drug];
+  const idx = cfg.doseSteps.indexOf(state.profile.currentDose);
+  if(idx===-1 || idx===cfg.doseSteps.length-1) return null;
+  return cfg.doseSteps[idx+1];
+}
+function suggestedNextSite(){
+  const idx = (state.profile.lastInjectionSiteIndex + 1) % INJECTION_SITES.length;
+  return { idx, label: INJECTION_SITES[idx] };
+}
+
+/* ============================================================
+   ROOT RENDER
+   ============================================================ */
+function render(){
+  const app = document.getElementById('app');
+  if(!state.profile){
+    app.innerHTML = renderOnboarding();
+    bindOnboardingEvents();
+    return;
+  }
+  if(sos){
+    app.innerHTML = renderSos();
+    bindSosEvents();
+    return;
+  }
+  let body = '';
+  if(view === 'home') body = renderHome();
+  else if(view === 'learn') body = renderLearn();
+  else if(view === 'history') body = renderHistory();
+  else if(view === 'settings') body = renderSettings();
+
+  app.innerHTML = `<div class="screen">${body}</div>` + renderBottomNav() + renderSosFab();
+  bindCommonEvents();
+  if(view === 'home'){ bindHomeEvents(); setupFastingInterval(); }
+  if(view === 'learn') bindLearnEvents();
+  if(view === 'settings') bindSettingsEvents();
+}
+
+/* ============================================================
+   ONBOARDING (F1)
+   ============================================================ */
+const OB_STEPS = ['principle','medication','goal','timing','safety'];
+
+function renderOnboarding(){
+  const step = OB_STEPS[ob.step];
+  let inner = '';
+  if(step === 'principle'){
+    inner = `
+      <h2>이미 그 느낌을 아시죠.<br>이제 그 기억으로 덜 맞아볼까요?</h2>
+      <p class="lead">실제 마운자로·위고비 주사를 맞아본 분이라면, 포만감이 차오르던 그 감각을 몸이 기억하고 있어요. 이 앱은 그 기억을 되살리는 <b>리추얼</b>로, 실제 투약 사이의 갈망을 다스려 <b>증량과 잦은 투약을 줄이는</b> 걸 돕습니다.</p>
+      <div class="fact-box">💡 "가짜약이라는 걸 알려줘도 효과가 있다"는 오픈라벨 플라시보 연구가 있어요. 실제 주사 경험이 있는 사람일수록 이 감각 기억의 효과는 더 강력합니다. 이 앱은 숨기지 않아요 — 매일의 <b>리추얼</b>이 진짜 절제력을 만든다는 게 핵심입니다.</div>
+      <p class="lead" style="margin-bottom:0;">근거가 궁금하면 앱 안 <b>📖 알아보기</b>에서 언제든 확인할 수 있어요.</p>
+    `;
+  }else if(step === 'medication'){
+    inner = `
+      <h2>지금 사용 중인<br>실제 약물을 알려주세요.</h2>
+      <p class="lead">실제 투약 스케줄을 함께 관리하면서, 증량이 다가올 때마다 "증량하기" 대신 "리추얼로 보류하기"를 선택할 수 있게 해드릴게요.</p>
+      <div class="field">
+        <label>사용 약물</label>
+        <select id="ob-drug">${Object.entries(DRUG_CONFIG).map(([k,v])=>`<option value="${k}">${v.label}</option>`).join('')}</select>
+      </div>
+      <div class="field">
+        <label>현재 용량</label>
+        <select id="ob-dose"></select>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>최근(또는 시작) 투약일</label>
+          <input type="date" id="ob-medStartDate" value="${todayStr()}">
+        </div>
+        <div class="field" id="ob-doseDayWrap">
+          <label>투여 요일</label>
+          <select id="ob-doseDay">${WEEKDAY_LABELS.map((w,i)=>`<option value="${i}">${w}요일</option>`).join('')}</select>
+        </div>
+        <div class="field" id="ob-doseTimeWrap" style="display:none;">
+          <label>복용 시각</label>
+          <input type="time" id="ob-medDoseTime" value="08:00">
+        </div>
+      </div>
+    `;
+  }else if(step === 'goal'){
+    inner = `
+      <h2>오늘, 무엇에 집중할까요?</h2>
+      <p class="lead">체중 숫자보다 <b>습관</b>에 집중할수록 오래갑니다. 원하는 목표 방향을 골라주세요.</p>
+      <div class="goal-opt" id="goalOpts">
+        <button type="button" data-v="habit" class="sel">습관 중심</button>
+        <button type="button" data-v="weight">체중도 함께</button>
+        <button type="button" data-v="mixed">둘 다 균형</button>
+      </div>
+      <div class="field">
+        <label>구체적인 목표 (선택)</label>
+        <input type="text" id="ob-goalText" placeholder="예: 야식 끊기, 밤 11시 이후 금식">
+      </div>
+    `;
+  }else if(step === 'timing'){
+    inner = `
+      <h2>리추얼 시각과<br>취약 시간대를 정해주세요.</h2>
+      <p class="lead">매일 같은 시각의 "가짜 주사" 의식이 뇌에 신호를 각인시킵니다. 야식이 당기기 쉬운 시간대도 알려주시면 SOS 버튼을 더 눈에 띄게 보여드려요.</p>
+      <div class="field">
+        <label>데일리 리추얼 시각</label>
+        <input type="time" id="ob-ritualTime" value="21:00">
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>취약 시간대 시작</label>
+          <input type="time" id="ob-vulnStart" value="22:00">
+        </div>
+        <div class="field">
+          <label>취약 시간대 끝</label>
+          <input type="time" id="ob-vulnEnd" value="01:00">
+        </div>
+      </div>
+      <div class="field">
+        <label>최소 단백질 목표 (g/일, 안전 하한)</label>
+        <input type="number" id="ob-protein" value="60">
+      </div>
+    `;
+  }else if(step === 'safety'){
+    inner = `
+      <h2>시작하기 전, 꼭 알아두세요.</h2>
+      <ul class="safety-list">
+        <li><span class="ic">🩺</span><span>이 앱은 <b>실제 치료를 대체하지 않습니다</b>. 진단·처방이 필요하면 반드시 의사와 상담하세요.</span></li>
+        <li><span class="ic">🍽️</span><span>"소식"은 굶기가 아닙니다. 최소 영양·단백질 목표 아래로는 내려가지 않도록 안내해요.</span></li>
+        <li><span class="ic">🙈</span><span>"가짜 주사"임을 절대 숨기지 않아요 — 알고도 효과가 있다는 게 이 앱의 원칙입니다.</span></li>
+        <li><span class="ic">⚖️</span><span>체중보다 습관·컨디션 중심으로 동기부여합니다. 스트릭이 끊겨도 자책할 필요 없어요.</span></li>
+        <li><span class="ic">🚩</span><span>과도한 결식·폭식 패턴이 보이면 전문가 상담을 권하는 안내가 표시될 수 있어요.</span></li>
+      </ul>
+      <label class="consent-row">
+        <input type="checkbox" id="ob-consent" style="margin-top:2px;">
+        <span>위 내용을 이해했고, 이 앱이 심리적 자기관리 도구이며 의료 행위가 아님에 동의합니다.</span>
+      </label>
+    `;
+  }
+
+  return `
+  <div class="ob-wrap">
+    <div class="ob-progress">
+      ${OB_STEPS.map((s,i)=>`<div class="seg ${i<=ob.step?'on':''}"></div>`).join('')}
+    </div>
+    <div class="ob-step">${inner}</div>
+    <div class="ob-nav">
+      ${ob.step>0 ? `<button class="btn secondary" id="obBack">이전</button>` : ''}
+      <button class="btn ${step==='safety'?'':'block'}" id="obNext" ${step==='safety'?'disabled':''}>${step==='safety' ? '시작하기' : '다음'}</button>
+    </div>
+  </div>`;
+}
+
+function bindOnboardingEvents(){
+  const drugSel = document.getElementById('ob-drug');
+  if(drugSel){
+    const doseSel = document.getElementById('ob-dose');
+    const doseDayWrap = document.getElementById('ob-doseDayWrap');
+    const doseTimeWrap = document.getElementById('ob-doseTimeWrap');
+    function syncDrugFields(){
+      const cfg = DRUG_CONFIG[drugSel.value];
+      doseSel.innerHTML = cfg.doseSteps.map(d=>`<option value="${d}" ${d===ob.currentDose?'selected':''}>${d}</option>`).join('');
+      if(cfg.route === 'injection'){ doseDayWrap.style.display=''; doseTimeWrap.style.display='none'; }
+      else{ doseDayWrap.style.display='none'; doseTimeWrap.style.display=''; }
+    }
+    if(ob.drug) drugSel.value = ob.drug;
+    drugSel.addEventListener('change', syncDrugFields);
+    syncDrugFields();
+  }
+
+  const goalOpts = document.getElementById('goalOpts');
+  if(goalOpts){
+    goalOpts.querySelectorAll('button').forEach(b=>{
+      b.addEventListener('click', ()=>{
+        goalOpts.querySelectorAll('button').forEach(x=>x.classList.remove('sel'));
+        b.classList.add('sel');
+        ob.goalType = b.getAttribute('data-v');
+      });
+    });
+  }
+  const consent = document.getElementById('ob-consent');
+  const nextBtn = document.getElementById('obNext');
+  if(consent){
+    consent.addEventListener('change', ()=>{ nextBtn.disabled = !consent.checked; });
+  }
+  const backBtn = document.getElementById('obBack');
+  if(backBtn) backBtn.addEventListener('click', ()=>{ ob.step--; render(); });
+
+  nextBtn.addEventListener('click', ()=>{
+    const step = OB_STEPS[ob.step];
+    if(step === 'medication'){
+      ob.drug = document.getElementById('ob-drug').value;
+      ob.currentDose = document.getElementById('ob-dose').value;
+      ob.medStartDate = document.getElementById('ob-medStartDate').value || todayStr();
+      ob.doseDay = parseInt(document.getElementById('ob-doseDay').value,10);
+      ob.medDoseTime = document.getElementById('ob-medDoseTime').value || '08:00';
+    }else if(step === 'goal'){
+      ob.goalText = document.getElementById('ob-goalText').value.trim();
+    }else if(step === 'timing'){
+      ob.ritualTime = document.getElementById('ob-ritualTime').value || '21:00';
+      ob.vulnStart = document.getElementById('ob-vulnStart').value || '22:00';
+      ob.vulnEnd = document.getElementById('ob-vulnEnd').value || '01:00';
+      ob.minProtein = parseInt(document.getElementById('ob-protein').value,10) || 60;
+    }else if(step === 'safety'){
+      finishOnboarding();
+      return;
+    }
+    ob.step++;
+    render();
+  });
+}
+
+function finishOnboarding(){
+  const drugKey = ob.drug || 'mounjaro';
+  const cfg = DRUG_CONFIG[drugKey];
+  const medStartDate = ob.medStartDate || todayStr();
+  state.profile = {
+    createdAt: todayStr(),
+    goalType: ob.goalType || 'habit',
+    goalText: ob.goalText || '',
+    ritualTime: ob.ritualTime || '21:00',
+    vulnerableWindow: [ob.vulnStart || '22:00', ob.vulnEnd || '01:00'],
+    minProteinGoal: ob.minProtein || 60,
+    safetyAcknowledgedAt: new Date().toISOString(),
+    drug: drugKey,
+    route: cfg.route,
+    frequency: cfg.frequency,
+    startDate: medStartDate,
+    doseStartDate: medStartDate,
+    currentDose: ob.currentDose || cfg.doseSteps[0],
+    doseDay: ob.doseDay ?? 1,
+    doseTime: ob.medDoseTime || '08:00',
+    fastingTimer: cfg.fastingTimer,
+    lastInjectionSiteIndex: -1,
+    titrationHolds: 0
+  };
+  saveState();
+  view = 'home';
+  render();
+}
+
+/* ============================================================
+   REAL MEDICATION CARD — 실제 투약 관리 + 증량 보류
+   ============================================================ */
+function renderRealMedCard(){
+  const p = state.profile;
+  const cfg = DRUG_CONFIG[p.drug];
+  const titrationDate = computeNextTitrationDate();
+  const titrationDday = diffDays(todayStr(), titrationDate);
+  const nextStep = nextDoseStep();
+
+  let body = '';
+  if(p.route === 'injection'){
+    const nextDate = computeNextInjectionDate();
+    const dday = diffDays(todayStr(), nextDate);
+    const site = suggestedNextSite();
+    const canLogToday = !isDoseTakenOn(todayStr());
+    body = `
+      <div class="row between" style="margin-bottom:10px;">
+        <div><div class="muted">현재 용량</div><div class="big-number">${p.currentDose}</div></div>
+        <div style="text-align:right;"><div class="muted">다음 실제 투약</div><div class="big-number" style="font-size:1.3rem;">${dday===0?'D-DAY':(dday>0?'D-'+dday:'D+'+Math.abs(dday))}</div></div>
+      </div>
+      <div class="row between" style="margin-bottom:10px;">
+        <span class="muted">추천 다음 부위</span><span class="pill">${site.label}</span>
+      </div>
+      ${canLogToday ? `
+        <div class="field" style="margin-bottom:8px;">
+          <label>투여 부위</label>
+          <select id="medSiteSelect">${INJECTION_SITES.map((s,i)=>`<option value="${i}" ${i===site.idx?'selected':''}>${s}</option>`).join('')}</select>
+        </div>
+        <button class="btn secondary block" id="logRealDoseBtn">오늘 실제 투약 완료</button>
+      ` : `<button class="btn secondary block" disabled>이번 주 실제 투약 완료됨 ✓</button>`}
+    `;
+  }else{
+    const todayDose = state.doses.find(d=>d.date===todayStr() && d.done);
+    body = `
+      <div class="row between" style="margin-bottom:10px;">
+        <div><div class="muted">현재 용량</div><div class="big-number">${p.currentDose}</div></div>
+        <div style="text-align:right;"><div class="muted">매일 복용 시각</div><div class="big-number" style="font-size:1.3rem;">${p.doseTime}</div></div>
+      </div>
+      ${todayDose ? `
+        <div class="row between"><span class="muted">복용 시각</span><span class="pill">${todayDose.takenAt}</span></div>
+        ${p.fastingTimer ? `<div id="fastingBox" style="margin-top:8px;"></div>` : ''}
+      ` : `<button class="btn secondary block" id="logRealDoseBtn">오늘 실제 복용 완료</button>`}
+    `;
+  }
+
+  return `
+  <div class="card">
+    <div class="card-head">
+      <h2>💊 실제 투약 관리</h2>
+      <span class="badge-mode ${p.route}">${p.route==='injection'?'주사형':'경구형'}</span>
+    </div>
+    <p class="muted" style="margin-bottom:10px;">${cfg.label}</p>
+    ${body}
+    <div class="divider"></div>
+    <div class="row between" style="margin-bottom:8px;">
+      <span class="muted">다음 증량 예상</span>
+      <span class="pill">${titrationDate} (${titrationDday<=0?'D-DAY':'D-'+titrationDday})</span>
+    </div>
+    ${titrationDday <= 0 && nextStep ? `
+      <p class="muted" style="margin-bottom:10px;">증량 시점이에요. 리추얼로 갈망을 버텨왔다면, 이번엔 증량 대신 현재 용량을 유지해볼 수 있어요.</p>
+      <div class="row" style="gap:8px; margin-bottom:8px;">
+        <button class="btn secondary" style="flex:1;" id="titrateConfirmBtn">증량하기 → ${nextStep}</button>
+        <button class="btn amber" style="flex:1;" id="titrateHoldBtn">리추얼로 보류</button>
+      </div>
+      <p class="muted" style="font-size:.68rem;">※ 용량 조정 여부는 반드시 처방 의사와 상의 후 최종 결정하세요.</p>
+    ` : ''}
+    ${p.titrationHolds > 0 ? `<p class="muted" style="margin-top:10px; color:var(--mint-dark); font-weight:700;">지금까지 ${p.titrationHolds}회, 증량 대신 리추얼로 버텼어요.</p>` : ''}
+  </div>`;
+}
+
+function setupFastingInterval(){
+  if(fastingIntervalId){ clearInterval(fastingIntervalId); fastingIntervalId=null; }
+  const p = state.profile;
+  if(!p || p.route!=='oral' || !p.fastingTimer) return;
+  const dose = state.doses.find(d=>d.date===todayStr() && d.done);
+  if(!dose || !dose.takenAt) return;
+  function update(){
+    const el = document.getElementById('fastingBox');
+    if(!el) return;
+    const [h,m] = dose.takenAt.split(':').map(Number);
+    const takenTime = new Date(); takenTime.setHours(h,m,0,0);
+    const endTime = new Date(takenTime.getTime() + 30*60000);
+    const remainMs = endTime - new Date();
+    if(remainMs <= 0){
+      el.innerHTML = `<span class="fasting-pill" style="background:var(--mint-light); color:var(--mint-dark);">✓ 공복 시간 완료</span>`;
+    }else{
+      const mm = Math.floor(remainMs/60000), ss = Math.floor((remainMs%60000)/1000);
+      el.innerHTML = `<span class="fasting-pill" style="background:var(--amber-light); color:#92400e;">⏳ 공복 유지 남은 시간 ${mm}:${String(ss).padStart(2,'0')}</span>`;
+    }
+  }
+  update();
+  fastingIntervalId = setInterval(update, 1000);
+}
+
+/* ============================================================
+   HOME (F2 ritual / F4 mission / F5 checklist+streak)
+   ============================================================ */
+function todayRitual(){ return state.rituals.find(r=>r.date===todayStr()); }
+function todayMission(){
+  const t = todayStr();
+  let m = state.missions.find(x=>x.date===t);
+  if(!m){ m = { date:t, proteinFirst:false, waterFirst:false, slow20:false }; state.missions.push(m); }
+  return m;
+}
+function todayChecklistStatus(){
+  const m = todayMission();
+  return [
+    { key:'ritual', label:'오늘의 가짜 주사 리추얼', done: !!todayRitual() },
+    { key:'proteinFirst', label:'단백질 먼저 먹기', done: m.proteinFirst },
+    { key:'waterFirst', label:'식전 물 한 컵', done: m.waterFirst },
+    { key:'slow20', label:'20분 이상 천천히 먹기', done: m.slow20 }
+  ];
+}
+function maybeUpdateStreak(){
+  const allDone = todayChecklistStatus().every(i=>i.done);
+  const today = todayStr();
+  if(!allDone || state.streak.lastActiveDate === today) return;
+  if(state.streak.lastActiveDate && diffDays(state.streak.lastActiveDate, today) === 1){
+    state.streak.current += 1;
+  }else{
+    state.streak.current = 1;
+  }
+  state.streak.best = Math.max(state.streak.best, state.streak.current);
+  state.streak.lastActiveDate = today;
+  saveState();
+}
+
+const SATIETY_FOODS = [
+  ['🥔 삶은 감자','포만지수 최고 — 흰빵의 3배 오래 배부름'],
+  ['🍗 닭가슴살·그릭요거트','단백질이 포만 호르몬을 가장 강하게 자극'],
+  ['🥣 렌틸콩 수프','섬유질이 위 배출을 늦춰 포만 지속'],
+  ['🥒 오이·방울토마토','물+섬유 많아 부피 대비 칼로리 최소'],
+  ['🍳 삶은 달걀 2개','적은 칼로리로 강한 포만감']
+];
+function foodOfDay(){
+  const idx = toDate(todayStr()).getDate() % SATIETY_FOODS.length;
+  return [SATIETY_FOODS[idx], SATIETY_FOODS[(idx+1)%SATIETY_FOODS.length]];
+}
+
+function isVulnerableNow(){
+  const p = state.profile; if(!p) return false;
+  const [s,e] = p.vulnerableWindow;
+  const now = nowTime();
+  if(s <= e) return now >= s && now <= e;
+  return now >= s || now <= e;
+}
+
+function renderHome(){
+  maybeUpdateStreak();
+  const p = state.profile;
+  const ritual = todayRitual();
+  const items = todayChecklistStatus();
+  const sosWeek = state.sosSessions.filter(s => diffDays(s.startedAt.slice(0,10), todayStr()) <= 6).length;
+
+  return `
+    <div class="app-header">
+      <div class="brand">
+        <div class="logo">💉</div>
+        <div><h1>플라시보 마운자로</h1><div class="sub">실투약 절감을 위한 리추얼</div></div>
+      </div>
+    </div>
+
+    <div class="streak-strip">
+      <div class="streak-tile"><div class="label">연속 기록</div><div class="value">${state.streak.current}일</div></div>
+      <div class="streak-tile"><div class="label">증량 대신 리추얼</div><div class="value">${p.titrationHolds||0}회</div></div>
+      <div class="streak-tile"><div class="label">이번주 SOS 사용</div><div class="value">${sosWeek}회</div></div>
+    </div>
+
+    ${renderRealMedCard()}
+
+    <div class="card ritual-card">
+      <div class="card-head"><h2>오늘의 리추얼</h2><span class="tag" style="background:rgba(255,255,255,.15); color:#5eead4;">${p.ritualTime}</span></div>
+      ${ritualAnim === 'countdown' ? `
+        <div class="ritual-btn"><div class="ritual-countdown" id="ritualCountdownTxt">3</div></div>
+        <div class="ritual-msg">눈을 감고, 실제 주사를 맞았을 때 차오르던 그 포만감을 떠올려보세요...</div>
+      ` : ritual ? `
+        <div class="ritual-btn done">✓<div class="txt">완료됨</div></div>
+        <div class="ritual-msg">오늘 치 리추얼 완료 (${ritual.doneAt}) — 실제 투약 없이도 24시간 절제 모드가 진행 중이에요.</div>
+      ` : `
+        <button class="ritual-btn" id="ritualBtn">💉<div class="txt">리추얼 시작</div></button>
+        <div class="ritual-msg">오늘은 실제 주사가 없는 날이에요. 몸이 기억하는 그 감각으로 갈망을 다스려보세요.</div>
+      `}
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>🍽️ 오늘의 포만 미션</h2><span class="tag">${items.filter(i=>i.done).length}/${items.length}</span></div>
+      <div class="food-chip-row">
+        ${foodOfDay().map(f=>`<span class="food-chip">${f[0]}</span>`).join('')}
+      </div>
+      <p class="muted" style="margin-bottom:10px;">${foodOfDay()[0][1]}</p>
+      <div class="mission-item ${items[1].done?'done':''}" data-m="proteinFirst">
+        <div class="check-dot ${items[1].done?'done':''}">${items[1].done?'✓':''}</div><span>단백질 먼저 먹기</span>
+      </div>
+      <div class="mission-item ${items[2].done?'done':''}" data-m="waterFirst">
+        <div class="check-dot ${items[2].done?'done':''}">${items[2].done?'✓':''}</div><span>식전 물 한 컵</span>
+      </div>
+      <div class="mission-item ${items[3].done?'done':''}" data-m="slow20">
+        <div class="check-dot ${items[3].done?'done':''}">${items[3].done?'✓':''}</div><span>20분 이상 천천히 먹기</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>✅ 오늘의 체크리스트</h2><span class="tag">${items.filter(i=>i.done).length}/${items.length}</span></div>
+      ${items.map(i=>`
+        <div class="checklist-item ${i.done?'done':''}">
+          <div class="check-dot ${i.done?'done':''}">${i.done?'✓':''}</div><span class="label">${i.label}</span>
+        </div>`).join('')}
+      ${items.every(i=>i.done) ? `<p class="muted" style="margin-top:10px; color:var(--mint-dark); font-weight:700;">오늘 다 하셨어요. 스트릭 유지 중 🔥</p>` : ''}
+    </div>
+
+    ${isVulnerableNow() ? `<div class="card" style="border-color:var(--amber); background:var(--amber-light);"><p style="font-size:.82rem; color:#92400e; font-weight:700;">🌙 지금은 취약 시간대예요. 야식이 당기면 아래 SOS 버튼을 눌러보세요.</p></div>` : ''}
+
+    ${renderDisclaimer()}
+  `;
+}
+
+function bindHomeEvents(){
+  const ritualBtn = document.getElementById('ritualBtn');
+  if(ritualBtn){
+    ritualBtn.addEventListener('click', startRitual);
+  }
+  document.querySelectorAll('.mission-item[data-m]').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      const key = el.getAttribute('data-m');
+      const m = todayMission();
+      m[key] = !m[key];
+      saveState();
+      render();
+    });
+  });
+
+  const logRealDoseBtn = document.getElementById('logRealDoseBtn');
+  if(logRealDoseBtn){
+    logRealDoseBtn.addEventListener('click', ()=>{
+      const p = state.profile;
+      const today = todayStr();
+      if(p.route === 'injection'){
+        const siteIdx = parseInt(document.getElementById('medSiteSelect').value,10);
+        state.doses.push({ date: today, dose: p.currentDose, site: siteIdx, done: true });
+        p.lastInjectionSiteIndex = siteIdx;
+      }else{
+        state.doses.push({ date: today, dose: p.currentDose, takenAt: nowTime(), done: true });
+      }
+      saveState();
+      render();
+    });
+  }
+  const titrateConfirmBtn = document.getElementById('titrateConfirmBtn');
+  if(titrateConfirmBtn){
+    titrateConfirmBtn.addEventListener('click', ()=>{
+      const next = nextDoseStep();
+      if(next){
+        state.profile.currentDose = next;
+        state.profile.doseStartDate = todayStr();
+        saveState();
+        render();
+      }
+    });
+  }
+  const titrateHoldBtn = document.getElementById('titrateHoldBtn');
+  if(titrateHoldBtn){
+    titrateHoldBtn.addEventListener('click', ()=>{
+      state.profile.doseStartDate = todayStr();
+      state.profile.titrationHolds = (state.profile.titrationHolds||0) + 1;
+      saveState();
+      render();
+    });
+  }
+}
+
+function startRitual(){
+  ritualAnim = 'countdown';
+  render();
+  vibrate([60,40,60]);
+  beep(660,0.1);
+  let count = 3;
+  const tick = () => {
+    const el = document.getElementById('ritualCountdownTxt');
+    if(!el) return;
+    count--;
+    if(count > 0){
+      el.textContent = count;
+      beep(660,0.08);
+      setTimeout(tick, 700);
+    }else{
+      el.textContent = '💉';
+      vibrate([100,50,100,50,180]);
+      beep(880,0.18);
+      setTimeout(()=>{
+        state.rituals.push({ date: todayStr(), doneAt: nowTime() });
+        ritualAnim = null;
+        saveState();
+        render();
+      }, 700);
+    }
+  };
+  setTimeout(tick, 700);
+}
+
+/* ============================================================
+   BOTTOM NAV + SOS FAB
+   ============================================================ */
+function renderBottomNav(){
+  const items = [
+    ['home','🏠','홈'], ['learn','📖','알아보기'], ['history','🕘','기록'], ['settings','⚙','설정']
+  ];
+  return `<div class="bottom-nav">
+    ${items.map(([v,ic,label])=>`<button data-v="${v}" class="${view===v?'active':''}"><span class="ic">${ic}</span>${label}</button>`).join('')}
+  </div>`;
+}
+function renderSosFab(){
+  return `<button class="sos-fab" id="sosFab">🌙 야식 SOS</button>`;
+}
+function bindCommonEvents(){
+  document.querySelectorAll('.bottom-nav button').forEach(b=>{
+    b.addEventListener('click', ()=>{
+      view = b.getAttribute('data-v');
+      learnTopic = null;
+      render();
+    });
+  });
+  const fab = document.getElementById('sosFab');
+  if(fab) fab.addEventListener('click', ()=>{ openSos(); });
+}
+
+/* ============================================================
+   SOS FLOW (F3)
+   ============================================================ */
+function openSos(){
+  sos = { stage:'choice', startedAt: new Date().toISOString(), tools: [] };
+  render();
+}
+function closeSos(outcome){
+  clearSosTimers();
+  if(sos){
+    state.sosSessions.push({
+      startedAt: sos.startedAt,
+      tools: sos.tools,
+      haltReason: sos.haltReason || undefined,
+      durationSec: sos.durationSec || undefined,
+      outcome: outcome || 'closed'
+    });
+    saveState();
+  }
+  sos = null;
+  render();
+}
+function finishSos(outcome){
+  clearSosTimers();
+  if(!sos) return;
+  state.sosSessions.push({
+    startedAt: sos.startedAt,
+    tools: sos.tools,
+    haltReason: sos.haltReason || undefined,
+    durationSec: sos.durationSec || undefined,
+    outcome
+  });
+  saveState();
+  sos.stage = 'done';
+  sos.finalOutcome = outcome;
+  render();
+}
+function clearSosTimers(){
+  if(urgeTimerId){ clearInterval(urgeTimerId); urgeTimerId=null; }
+  if(gameTimerId){ clearInterval(gameTimerId); gameTimerId=null; }
+  if(gameTickId){ clearInterval(gameTickId); gameTickId=null; }
+  if(deliveryTimerId){ clearInterval(deliveryTimerId); deliveryTimerId=null; }
+}
+
+function renderSos(){
+  if(sos.stage === 'choice') return renderSosChoice();
+  if(sos.stage === 'urge') return renderSosUrge();
+  if(sos.stage === 'game') return renderSosGame();
+  if(sos.stage === 'halt') return renderSosHalt();
+  if(sos.stage === 'delivery') return renderSosDelivery();
+  if(sos.stage === 'done') return renderSosDone();
+  return '';
+}
+
+function sosTop(title, sub){
+  return `<div class="sos-top"><div></div><button class="sos-close" id="sosClose">✕</button></div>
+    <div class="sos-title">${title}</div>${sub?`<div class="sos-sub">${sub}</div>`:''}`;
+}
+
+function renderSosChoice(){
+  return `<div class="sos-screen">
+    ${sosTop('지금 당기시나요?', '괜찮아요, 같이 넘겨봐요. 갈망은 파도처럼 정점을 찍고 사라져요. 하나를 골라보세요.')}
+    <div class="sos-option" data-go="urge"><div class="ic">🌊</div><div class="txt"><h3>파도타기 타이머</h3><p>충동이 지나갈 때까지 카운트다운으로 함께 버텨요</p></div></div>
+    <div class="sos-option" data-go="game"><div class="ic">🎮</div><div class="txt"><h3>빠른 반응 챌린지</h3><p>시각·공간 주의를 옮겨 갈망 자원을 뺏어와요 (약 60초)</p></div></div>
+    <div class="sos-option" data-go="halt"><div class="ic">🔎</div><div class="txt"><h3>진짜 배고픈가요? (HALT)</h3><p>배고픔·화남·외로움·피곤함 중 진짜 원인을 찾아요</p></div></div>
+    <div class="sos-option" data-go="delivery"><div class="ic">🍜</div><div class="txt"><h3>상상으로 먹기</h3><p>가짜 주문 → 배달 → 상상 섭취로 실제 섭취를 줄여요</p></div></div>
+    <p class="muted" style="text-align:center; margin-top:10px;">무너져도 괜찮아요. 기록만 남기고 내일 다시 시작하면 돼요.</p>
+  </div>`;
+}
+
+/* --- (a) urge surfing timer --- */
+function renderSosUrge(){
+  if(!sos.urgeRunning && sos.urgeSec === undefined){
+    return `<div class="sos-screen">
+      ${sosTop('파도타기 타이머', '충동은 보통 10~30분 안에 정점을 찍고 사라집니다. 시간을 골라 시작해보세요.')}
+      <div class="chip-row" style="margin-bottom:20px;">
+        ${[5,10,20,30].map(m=>`<button class="pill ${m===20?'on':''}" data-dur="${m}">${m}분</button>`).join('')}
+      </div>
+      <button class="btn amber block" id="urgeStartBtn">파도타기 시작</button>
+    </div>`;
+  }
+  const mm = String(Math.floor(sos.urgeSec/60)).padStart(2,'0');
+  const ss = String(sos.urgeSec%60).padStart(2,'0');
+  return `<div class="sos-screen">
+    ${sosTop('파도를 타는 중...', '')}
+    <div class="wave-box">
+      <div class="wave-time" id="urgeTimeTxt">${mm}:${ss}</div>
+      <svg class="wave-svg" viewBox="0 0 300 60"><path id="wavePath" d="M0 30 Q 25 10 50 30 T 100 30 T 150 30 T 200 30 T 250 30 T 300 30" fill="none" stroke="#5eead4" stroke-width="3"/></svg>
+      <div class="wave-msg" id="waveMsgTxt">충동은 지금 정점 근처예요. 조금만 버티면 잦아들어요.</div>
+    </div>
+    <button class="btn block" id="urgeSurfedBtn" style="margin-bottom:10px;">다 넘겼어요 ✅</button>
+    <button class="btn secondary block" id="urgeGiveInBtn">그만 멈출래요</button>
+  </div>`;
+}
+
+/* --- (b) mini distraction game --- */
+function renderSosGame(){
+  if(sos.gameStarted === undefined){
+    return `<div class="sos-screen">
+      ${sosTop('빠른 반응 챌린지', '테트리스처럼 시각·공간 자원을 쓰는 과제는 음식 상상에 쓰이는 뇌 자원을 빼앗아 갈망을 줄여줘요. 초록불이 켜지면 빠르게 탭!')}
+      <button class="btn amber block" id="gameStartBtn">챌린지 시작 (60초)</button>
+    </div>`;
+  }
+  const cells = Array.from({length:9}).map((_,i)=>`<button class="game-cell ${sos.activeCell===i?'hit':''}" data-cell="${i}"></button>`).join('');
+  return `<div class="sos-screen">
+    ${sosTop('집중! 초록불을 탭하세요', '')}
+    <div class="game-stat"><span>남은 시간 ${sos.gameSec}s</span><span>점수 ${sos.score}</span></div>
+    <div class="game-grid">${cells}</div>
+    <p class="muted" style="text-align:center;">화면에 집중하는 동안 갈망이 조금씩 옅어지고 있어요.</p>
+  </div>`;
+}
+
+/* --- (c) HALT --- */
+const HALT_OPTIONS = [
+  ['hungry','🍚','진짜 배고픔'], ['angry','😤','화남/스트레스'], ['lonely','💬','외로움'], ['tired','😴','피곤함'], ['bored','🌀','지루함']
+];
+const HALT_ADVICE = {
+  hungry: '진짜 배고픔일 수 있어요. 야식 대신 홈 화면의 <b>포만 미션</b> 추천 음식(단백질/섬유질 위주)으로 가볍게 채워보세요.',
+  angry: '스트레스가 배고픔으로 느껴질 때가 많아요. 잠깐 심호흡 5번, 혹은 따뜻한 물로 샤워하며 화를 가라앉혀보세요.',
+  lonely: '연결이 필요한 순간일 수 있어요. 좋아하는 사람에게 짧은 메시지를 보내거나 전화를 걸어보세요.',
+  tired: '수면 부족은 배고픔 호르몬(그렐린)을 자극해요. 지금은 야식보다 <b>10분 일찍 잠자리</b>가 더 큰 도움이 될 수 있어요.',
+  bored: '지루함이 배고픔으로 착각될 때가 많아요. 좋아하는 팟캐스트를 틀고 잠깐 걸어보는 건 어떨까요?'
+};
+function renderSosHalt(){
+  if(!sos.haltReason){
+    return `<div class="sos-screen">
+      ${sosTop('진짜 배고픈가요?', '지금 느끼는 게 배고픔(Hungry)인지, 화남(Angry)·외로움(Lonely)·피곤함(Tired)인지 골라보세요.')}
+      <div class="halt-grid">
+        ${HALT_OPTIONS.map(([k,ic,name])=>`<button class="halt-opt" data-halt="${k}"><span class="ic">${ic}</span><span class="name">${name}</span></button>`).join('')}
+      </div>
+    </div>`;
+  }
+  return `<div class="sos-screen">
+    ${sosTop('이렇게 해보는 건 어때요?', '')}
+    <div class="halt-result">${HALT_ADVICE[sos.haltReason]}</div>
+    <button class="btn block" id="haltDoneBtn">해봤어요 — 충동 넘김 ✅</button>
+  </div>`;
+}
+
+/* --- (d) fake delivery / imagined eating --- */
+const DELIVERY_FOODS = ['🍕 피자','🍗 치킨','🍜 라면','🍮 떡볶이','🍦 아이스크림','🍔 버거'];
+const DELIVERY_STAGES = ['가게에 주문을 확인하고 있어요...','정성껏 조리하고 있어요...','포장하고 있어요...','라이더가 출발했어요...','거의 도착했어요...'];
+const IMAGINE_STEPS = [
+  ['👃','눈을 감고, 이 음식의 냄새를 상상해보세요. 김이 모락모락 올라옵니다.'],
+  ['🍽️','첫 한 입을 아주 천천히 베어무는 상상을 해보세요. 맛과 온도를 느껴보세요.'],
+  ['😌','몇 입을 더 먹었다고 상상해보세요. 배가 서서히 따뜻하게 채워집니다.'],
+  ['✅','포만감이 차오릅니다. 이미 충분히 먹은 느낌이 듭니다.']
+];
+
+function renderSosDelivery(){
+  if(!sos.deliveryFood){
+    return `<div class="sos-screen">
+      ${sosTop('상상으로 먹기', '지금 당기는 음식을 골라주세요. 실제로는 시키지 않아요 — 주문부터 먹는 상상까지 함께 시뮬레이션해봐요.')}
+      <div class="delivery-chip-row">
+        ${DELIVERY_FOODS.map(f=>`<button class="delivery-chip" data-food="${f}">${f}</button>`).join('')}
+      </div>
+      <button class="btn amber block" id="deliveryOrderBtn" disabled>주문하기</button>
+    </div>`;
+  }
+  if(sos.deliveryStage !== undefined && sos.deliveryStage < DELIVERY_STAGES.length){
+    const pct = Math.round(((sos.deliveryStage+1)/DELIVERY_STAGES.length)*100);
+    return `<div class="sos-screen">
+      ${sosTop(`${sos.deliveryFood} 주문 완료`, '')}
+      <div class="delivery-progress">
+        <div class="stage">${DELIVERY_STAGES[sos.deliveryStage]}</div>
+        <div class="prog-bar"><div class="fill" style="width:${pct}%;"></div></div>
+      </div>
+    </div>`;
+  }
+  if(sos.imagineStep === undefined) sos.imagineStep = 0;
+  if(sos.imagineStep < IMAGINE_STEPS.length){
+    const [em,txt] = IMAGINE_STEPS[sos.imagineStep];
+    return `<div class="sos-screen">
+      ${sosTop('도착했어요 🛎️', `${sos.deliveryFood}, 눈앞에 있다고 상상해보세요.`)}
+      <div class="imagine-step"><div class="em">${em}</div><p>${txt}</p></div>
+      <button class="btn block" id="imagineNextBtn">${sos.imagineStep===IMAGINE_STEPS.length-1?'다 먹었어요, 배불러요':'다음'}</button>
+    </div>`;
+  }
+  return renderSosDone();
+}
+
+function renderSosDone(){
+  const gaveIn = sos.finalOutcome === 'gave_in';
+  return `<div class="sos-screen">
+    <div class="sos-done">
+      <div class="badge">${gaveIn ? '🌙' : '🌊✅'}</div>
+      <h2>${gaveIn ? '괜찮아요, 그럴 수 있어요' : '파도 넘김 완료'}</h2>
+      <p>${gaveIn
+        ? '이번엔 넘기지 못했지만 시도한 것 자체가 의미 있어요. 이 순간을 기록해뒀어요. 자책하지 말고, 내일 다시 리추얼부터 시작하면 돼요.'
+        : '실제로 먹지 않고 충동을 넘겼어요. 이 순간이 쌓여 진짜 습관이 됩니다. 오늘 기록에 남겨둘게요.'}</p>
+      <button class="btn block" id="sosDoneHomeBtn">홈으로</button>
+    </div>
+  </div>`;
+}
+
+function bindSosEvents(){
+  const closeBtn = document.getElementById('sosClose');
+  if(closeBtn) closeBtn.addEventListener('click', ()=> closeSos('closed'));
+
+  document.querySelectorAll('.sos-option[data-go]').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      const go = el.getAttribute('data-go');
+      sos.tools.push(go);
+      sos.stage = go;
+      render();
+    });
+  });
+
+  /* urge */
+  document.querySelectorAll('[data-dur]').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      document.querySelectorAll('[data-dur]').forEach(x=>x.classList.remove('on'));
+      el.classList.add('on');
+      sos.urgeDur = parseInt(el.getAttribute('data-dur'),10);
+    });
+  });
+  const urgeStartBtn = document.getElementById('urgeStartBtn');
+  if(urgeStartBtn){
+    urgeStartBtn.addEventListener('click', ()=>{
+      const min = sos.urgeDur || 20;
+      sos.urgeSec = min*60;
+      sos.urgeRunning = true;
+      render();
+      startUrgeTimer();
+    });
+  }
+  const urgeSurfedBtn = document.getElementById('urgeSurfedBtn');
+  if(urgeSurfedBtn) urgeSurfedBtn.addEventListener('click', ()=>{ sos.durationSec = (sos.urgeDur||20)*60 - sos.urgeSec; finishSos('surfed'); });
+  const urgeGiveInBtn = document.getElementById('urgeGiveInBtn');
+  if(urgeGiveInBtn) urgeGiveInBtn.addEventListener('click', ()=>{ sos.durationSec = (sos.urgeDur||20)*60 - sos.urgeSec; finishSos('gave_in'); });
+
+  /* game */
+  const gameStartBtn = document.getElementById('gameStartBtn');
+  if(gameStartBtn) gameStartBtn.addEventListener('click', startGame);
+  document.querySelectorAll('[data-cell]').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      const idx = parseInt(el.getAttribute('data-cell'),10);
+      if(idx === sos.activeCell){
+        sos.score++;
+        sos.activeCell = Math.floor(Math.random()*9);
+        beep(720,0.06);
+        render();
+      }
+    });
+  });
+
+  /* halt */
+  document.querySelectorAll('[data-halt]').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      sos.haltReason = el.getAttribute('data-halt');
+      render();
+    });
+  });
+  const haltDoneBtn = document.getElementById('haltDoneBtn');
+  if(haltDoneBtn) haltDoneBtn.addEventListener('click', ()=> finishSos('surfed'));
+
+  /* delivery */
+  document.querySelectorAll('[data-food]').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      document.querySelectorAll('[data-food]').forEach(x=>x.classList.remove('sel'));
+      el.classList.add('sel');
+      sos.pendingFood = el.getAttribute('data-food');
+      document.getElementById('deliveryOrderBtn').disabled = false;
+    });
+  });
+  const orderBtn = document.getElementById('deliveryOrderBtn');
+  if(orderBtn){
+    orderBtn.addEventListener('click', ()=>{
+      sos.deliveryFood = sos.pendingFood;
+      sos.deliveryStage = 0;
+      render();
+      startDeliveryTimer();
+    });
+  }
+  const imagineNextBtn = document.getElementById('imagineNextBtn');
+  if(imagineNextBtn){
+    imagineNextBtn.addEventListener('click', ()=>{
+      sos.imagineStep = (sos.imagineStep||0) + 1;
+      if(sos.imagineStep >= IMAGINE_STEPS.length){
+        finishSos('imagined');
+      }else{
+        render();
+      }
+    });
+  }
+
+  const sosDoneHomeBtn = document.getElementById('sosDoneHomeBtn');
+  if(sosDoneHomeBtn) sosDoneHomeBtn.addEventListener('click', ()=>{ sos = null; render(); });
+}
+
+const WAVE_MESSAGES = ['충동이 파도처럼 밀려오고 있어요.','지금이 정점이에요. 여기만 넘기면 잦아들어요.','파도가 서서히 작아지고 있어요.','거의 다 지나갔어요. 조금만 더요.','충동이 많이 가라앉았어요.'];
+function startUrgeTimer(){
+  const total = sos.urgeSec;
+  urgeTimerId = setInterval(()=>{
+    sos.urgeSec--;
+    const timeEl = document.getElementById('urgeTimeTxt');
+    const msgEl = document.getElementById('waveMsgTxt');
+    if(timeEl){
+      const mm = String(Math.floor(sos.urgeSec/60)).padStart(2,'0');
+      const ss = String(sos.urgeSec%60).padStart(2,'0');
+      timeEl.textContent = `${mm}:${ss}`;
+    }
+    if(msgEl){
+      const progress = 1 - sos.urgeSec/total;
+      const idx = Math.min(WAVE_MESSAGES.length-1, Math.floor(progress*WAVE_MESSAGES.length));
+      msgEl.textContent = WAVE_MESSAGES[idx];
+    }
+    if(sos.urgeSec <= 0){
+      clearInterval(urgeTimerId); urgeTimerId=null;
+      sos.durationSec = total;
+      vibrate([100,50,100]);
+      finishSos('surfed');
+    }
+  }, 1000);
+}
+
+function startGame(){
+  sos.gameStarted = true;
+  sos.gameSec = 60;
+  sos.score = 0;
+  sos.activeCell = Math.floor(Math.random()*9);
+  render();
+  gameTimerId = setInterval(()=>{
+    sos.gameSec--;
+    if(sos.gameSec <= 0){
+      clearInterval(gameTimerId); gameTimerId=null;
+      if(gameTickId){ clearInterval(gameTickId); gameTickId=null; }
+      finishSos('surfed');
+      return;
+    }
+    render();
+  }, 1000);
+  gameTickId = setInterval(()=>{
+    sos.activeCell = Math.floor(Math.random()*9);
+    render();
+  }, 900);
+}
+
+function startDeliveryTimer(){
+  deliveryTimerId = setInterval(()=>{
+    sos.deliveryStage++;
+    if(sos.deliveryStage >= DELIVERY_STAGES.length){
+      clearInterval(deliveryTimerId); deliveryTimerId=null;
+      sos.imagineStep = 0;
+    }
+    render();
+  }, 1400);
+}
+
+/* ============================================================
+   GLP-1 백과사전 — "마운자로·위고비 쉽게 이해하기" 전체 콘텐츠
+   ============================================================ */
+const TOPIC_CATEGORIES = [
+  { key:'principle', label:'원리 · 효과' },
+  { key:'safety', label:'부작용 · 안전' },
+  { key:'history', label:'역사 · 개발 비하인드' },
+  { key:'market', label:'시장 · 미래 전망' },
+  { key:'policy', label:'비용 · 정책 · 사회' }
+];
+const TOPICS = [
+  { key:'t1', num:1, ic:'🍽️', cat:'principle', title:'한 문장 요약 — 왜 살이 빠질까' },
+  { key:'t2', num:2, ic:'🧠', cat:'principle', title:'우리 몸 어디에 작용할까' },
+  { key:'t3', num:3, ic:'🔑', cat:'principle', title:'두 약의 결정적 차이' },
+  { key:'t4', num:4, ic:'📊', cat:'principle', title:'효과는 얼마나?' },
+  { key:'t5', num:5, ic:'🤢', cat:'safety', title:'흔한 부작용' },
+  { key:'t6', num:6, ic:'🩹', cat:'safety', title:'부작용, 이렇게 대처하세요' },
+  { key:'t7', num:7, ic:'✅', cat:'safety', title:'안전하게 쓰는 법' },
+  { key:'t11', num:11, ic:'🚨', cat:'safety', title:'불법 제조 · 위조약 주의' },
+  { key:'t8', num:8, ic:'🦎', cat:'history', title:'개발 비하인드 — 사막 도마뱀에서 시작된 약' },
+  { key:'t9', num:9, ic:'🏭', cat:'market', title:'누가 만드나 — 두 거인의 경쟁' },
+  { key:'t10', num:10, ic:'⏳', cat:'market', title:'복제약(제네릭)은 언제 나올까?' },
+  { key:'t12', num:12, ic:'🚀', cat:'market', title:'다이어트 약, 앞으로의 흐름' },
+  { key:'t13', num:13, ic:'💰', cat:'policy', title:'나라별 자기부담 비용' },
+  { key:'t14', num:14, ic:'⚖️', cat:'policy', title:'왜 이렇게 차이가 날까? · 국가는 왜 보조할까' },
+  { key:'t15', num:15, ic:'🗣️', cat:'policy', title:'사회적 영향과 인식' },
+  { key:'t16', num:16, ic:'🇯🇵', cat:'policy', title:'일본 심층 — 공보험, 그러나 문턱이 높다' },
+  { key:'t17', num:17, ic:'🇺🇸', cat:'policy', title:'미국 심층 — 같은 약, $25에서 $1,350까지' }
+];
+
+const TOPIC_CONTENT = {
+  t1: `
+    <p>우리 몸은 밥을 먹으면 장에서 <b>GLP-1</b>이라는 호르몬을 내보내 "이제 배부르다"는 신호를 보냅니다. 마운자로와 위고비는 이 호르몬과 똑같이 작용해서 <b>덜 배고프고, 더 오래 배부르게</b> 만들어 줍니다. 그 결과 자연스럽게 적게 먹고 체중이 줄어듭니다.</p>
+    <p class="muted">한 줄 요약: 두 약 모두 "식사 후 자연스럽게 나오는 호르몬"을 흉내 내는 약입니다. 식사 → 장에서 GLP-1 분비 → 뇌가 포만감을 인식하는 과정을 약이 강하게 도와줍니다.</p>
+  `,
+  t2: `
+    <ul class="safety-list">
+      <li><span class="ic">🧠</span><span><b>뇌(식욕 중추)</b> — 식욕 신호를 줄여 자연스럽게 적게 먹게 됩니다.</span></li>
+      <li><span class="ic">🍚</span><span><b>위</b> — 음식이 위에 더 오래 머물러 비우는 속도를 늦춰 "금방 배부르고 오래 든든"합니다.</span></li>
+      <li><span class="ic">🩸</span><span><b>췌장</b> — 혈당이 오를 때만 인슐린 분비를 도와 혈당 조절에도 좋습니다(당뇨에도 쓰이는 이유).</span></li>
+    </ul>
+    <p class="muted">한 가지가 아니라 몸 곳곳에서 동시에 작용하는 게 핵심입니다.</p>
+  `,
+  t3: `
+    <div class="two-col">
+      <div class="mini-card"><span class="pill" style="background:#dcecf9;color:#245e8f;">위고비 · Wegovy</span><h4>세마글루타이드</h4><p>GLP-1 <b>한 가지</b> 호르몬만 흉내. 주 1회 주사(최근 매일 먹는 알약도 등장).</p></div>
+      <div class="mini-card"><span class="pill" style="background:var(--mint-light);color:var(--mint-dark);">마운자로 · Mounjaro</span><h4>티르제파타이드</h4><p>GLP-1 + <b>GIP</b> <b>두 가지</b> 호르몬을 동시에 흉내. 이중 작용 덕분에 감량 효과가 더 큰 편.</p></div>
+    </div>
+    <p class="muted">위고비는 열쇠 1개, 마운자로는 열쇠 2개를 가진 약이라고 생각하면 쉬워요. 열쇠(수용체)를 더 많이 여는 마운자로가 대체로 체중 감량 폭이 큽니다.</p>
+  `,
+  t4: `
+    <p class="muted">두 약을 직접 맞붙인 대규모 임상(SURMOUNT-5, 72주)에서 나온 평균 감량률입니다.</p>
+    <div class="bar-row"><div class="lbl"><span>위고비 (세마글루타이드)</span><span>13.7%</span></div><div class="bar-track"><div class="bar-fill" style="width:60%; background:linear-gradient(90deg,#3b82c4,#60a5fa);"></div></div></div>
+    <div class="bar-row"><div class="lbl"><span>마운자로 (티르제파타이드)</span><span>20.2%</span></div><div class="bar-track"><div class="bar-fill" style="width:90%;"></div></div></div>
+    <p class="muted">직접 비교 임상 기준. 위고비는 단독 임상에서 약 15%, 마운자로는 최대 약 22.5% 감량 보고도 있습니다.</p>
+    <p><b>중요:</b> 두 약 모두 "약을 쓰는 동안"에만 효과가 유지됩니다. 중단하면 식욕이 돌아와 체중이 다시 늘 수 있어, 식습관·운동 같은 생활습관 관리가 함께 가야 합니다.</p>
+  `,
+  t5: `
+    <div class="two-col">
+      <div class="mini-card"><h4>🤢 메스꺼움 · 구토</h4><p>가장 흔함. 소량씩 자주, 기름진 음식 피하기</p></div>
+      <div class="mini-card"><h4>🚽 설사 · 변비</h4><p>수분·식이섬유 섭취로 완화</p></div>
+      <div class="mini-card"><h4>😖 소화불량 · 팽만</h4><p>천천히, 적게 먹기</p></div>
+      <div class="mini-card"><h4>😴 피로감</h4><p>식사량 급감 시 초기에 느낄 수 있음</p></div>
+    </div>
+    <div class="warn-box"><strong>⚠️ 이럴 땐 바로 병원에</strong> — 극심한 복통(췌장염 의심), 심한 지속 구토, 담낭 문제 징후(우상복부 통증·황달) 등 드물지만 중대한 부작용이 있을 수 있어요.</div>
+  `,
+  t6: `
+    <p class="muted">대부분의 부작용은 생활습관 조정으로 크게 줄일 수 있어요. 공통 5원칙: 조금씩 자주 먹기 · 천천히 꼭꼭 씹기 · 물은 조금씩 자주 · 식후 바로 눕지 않기 · 기름진 음식 피하기.</p>
+    <div class="two-col">
+      <div class="mini-card"><h4>🤢 메스꺼움 · 구토</h4><p>주사 전 가벼운 식사, 주사 후 30분엔 크래커·사과 같은 담백한 음식. 생강차·페퍼민트차 도움. 냄새 강하거나 기름진 음식 피하기.</p></div>
+      <div class="mini-card"><h4>🚽 변비</h4><p>식이섬유를 천천히 늘리기(갑자기 늘리면 팽만 악화). 물 하루 2~3L, 가벼운 산책. 지속되면 완하제 상담.</p></div>
+      <div class="mini-card"><h4>💩 설사</h4><p>수분·전해질 보충, 기름지고 매운 음식·카페인·알코올 줄이기, 담백한 음식(바나나·쌀·토스트) 위주.</p></div>
+      <div class="mini-card"><h4>🔥 속쓰림 · 역류</h4><p>식후 30분~1시간 눕지 않기, 취침 2~3시간 전 식사 마치기, 과식·야식 피하기.</p></div>
+      <div class="mini-card"><h4>😴 피로감</h4><p>단백질을 매끼 챙기기, 수분·전해질 부족 확인, 규칙적 수면.</p></div>
+      <div class="mini-card"><h4>📓 나만의 기록</h4><p>먹은 음식·시간·증상 메모로 유발 음식 파악, 증상 나아지는 추세 확인.</p></div>
+    </div>
+    <div class="warn-box"><strong>🚨 바로 병원 연락 신호</strong><br>· 등까지 뻗치는 심한 지속 복통+구토 → 급성 췌장염 의심<br>· 물조차 삼키지 못할 심한 구토·설사 → 탈수 위험<br>· 우상복부 통증·황달 → 담낭 문제 의심<br>· 어지러움·소변 급감·극심한 무기력</div>
+    <p class="muted">증상이 오래가면 자가 대처만 고집하지 말고 의사와 상의하세요. 증량 속도를 늦추거나 용량을 조정해 부작용을 줄여줄 수 있습니다.</p>
+  `,
+  t7: `
+    <ul class="safety-list">
+      <li><span class="ic">📈</span><span><b>용량은 천천히 올립니다</b>(4주 단위 증량). 처음부터 고용량은 부작용을 키웁니다.</span></li>
+      <li><span class="ic">🍗</span><span><b>단백질과 근력운동을 챙깁니다.</b> 살이 빠질 때 근육도 함께 빠질 수 있어요.</span></li>
+      <li><span class="ic">💧</span><span><b>수분을 충분히.</b> 식사·수분 섭취가 줄어 탈수·변비가 오기 쉬워요.</span></li>
+      <li><span class="ic">🚫</span><span><b>스스로 용량을 바꾸지 않습니다.</b> 증량·감량·중단은 반드시 의사와 상의합니다.</span></li>
+      <li><span class="ic">⛔</span><span><b>금기 대상 확인.</b> 갑상선 수질암(개인·가족력)·다발내분비선종증(MEN2) 병력, 임신·수유 중에는 사용하지 않습니다.</span></li>
+    </ul>
+  `,
+  t8: `
+    <div class="hook-box"><div class="big">🦎 힐라 몬스터(Gila monster)의 침</div><p>1992년, 미국의 연구자 존 엥(John Eng)은 독도마뱀 '힐라 몬스터'의 독을 연구하다 <b>엑센딘-4</b>라는 물질을 발견합니다. 사람의 GLP-1과 절반가량 닮았지만, 몇 분 만에 분해되는 GLP-1과 달리 몸속에서 훨씬 오래 버텼어요. 이 도마뱀은 한두 달에 한 번만 먹어도 되는데, 그 비결이 이 호르몬 유사 물질에 있었던 셈이죠. "오래가는 GLP-1"이라는 아이디어가 여기서 탄생했습니다.</p></div>
+    <div class="tl">
+      <div class="item"><div class="dot"></div><div class="yr">1980~90년대</div><h4>GLP-1 호르몬의 정체 규명</h4><p>하베너·모이소프 등이 장에서 나오는 GLP-1을 규명, 1996년 이것이 "포만"을 알리는 호르몬임을 밝혀냅니다.</p></div>
+      <div class="item"><div class="dot"></div><div class="yr">1992 → 2005</div><h4>도마뱀 독에서 첫 약으로</h4><p>엑센딘-4가 합성돼 엑세나타이드(바이에타)로 개발, 2005년 최초의 GLP-1 당뇨약으로 FDA 승인.</p></div>
+      <div class="item"><div class="dot"></div><div class="yr">2010 → 2014</div><h4>노보 노디스크, 반감기를 늘리다</h4><p>로테 비에레 크누센 팀이 리라글루타이드를 개발. 빅토자(당뇨,2010)·삭센다(비만,2014) — 매일 주사, 감량 약 8%.</p></div>
+      <div class="item"><div class="dot"></div><div class="yr">2017 → 2021</div><h4>주 1회 세마글루타이드</h4><p>예스퍼 라우·토마스 크루세 팀이 세마글루타이드 개발. 오젬픽(당뇨,2017), 위고비(비만,2021) — 약 15~17% 감량.</p></div>
+      <div class="item"><div class="dot"></div><div class="yr">2022 → 2023</div><h4>일라이 릴리, 열쇠를 하나 더</h4><p>GLP-1+GIP 이중작용 티르제파타이드. 마운자로(당뇨,2022), 젭바운드(비만,2023) — 최대 약 21~22% 감량.</p></div>
+      <div class="item"><div class="dot"></div><div class="yr">2024</div><h4>래스커상 수상</h4><p>하베너·모이소프·크누센이 이 공로로 래스커상(Lasker Award)을 수상했습니다.</p></div>
+    </div>
+    <p class="muted">도마뱀 독의 우연한 발견 → 호르몬을 오래 버티게 만드는 공학 → 주사 횟수를 줄이는 개량 → 호르몬을 하나 더 더한 진화, 30여 년의 연속이었습니다.</p>
+  `,
+  t9: `
+    <div class="two-col">
+      <div class="mini-card"><span class="pill" style="background:var(--mint-light);color:var(--mint-dark);">일라이 릴리 · 미국</span><h4>마운자로·젭바운드·파운다요</h4><p>티르제파타이드(GIP+GLP-1)를 당뇨(마운자로)·비만(젭바운드)으로. 경구약 파운다요 2026.4 출시. 미국 시장 점유율 약 60%.</p></div>
+      <div class="mini-card"><span class="pill" style="background:#dcecf9;color:#245e8f;">노보 노디스크 · 덴마크</span><h4>오젬픽·위고비·리벨서스</h4><p>세마글루타이드를 당뇨(오젬픽)·비만(위고비)으로 판매한 개척자. 경구 위고비 먼저 출시. 점유율 약 39%.</p></div>
+    </div>
+    <div class="bar-row"><div class="lbl"><span>일라이 릴리</span><span>~60%</span></div><div class="bar-track"><div class="bar-fill" style="width:60%;"></div></div></div>
+    <div class="bar-row"><div class="lbl"><span>노보 노디스크</span><span>~39%</span></div><div class="bar-track"><div class="bar-fill" style="width:39%; background:linear-gradient(90deg,#3b82c4,#60a5fa);"></div></div></div>
+    <p class="muted">노보 노디스크는 위고비 성공으로 한때 유럽 시가총액 1위 기업이 되며 덴마크 경제를 좌우할 정도였습니다. 비만약 시장은 2020년대 말 연 1,000억 달러 규모로 성장 전망. 2026년 7월부터 미국은 메디케어 GLP-1 브리지 프로그램으로 월 $50 본인부담 보장을 시작했습니다.</p>
+  `,
+  t10: `
+    <div class="tl">
+      <div class="item"><div class="dot"></div><div class="yr">2026</div><h4>일부 해외 특허 만료</h4><p>인도·중국·캐나다 등에서 세마글루타이드 특허가 먼저 만료됩니다.</p></div>
+      <div class="item"><div class="dot"></div><div class="yr">2031~2033</div><h4>미국 세마글루타이드</h4><p>위고비·오젬픽의 미국 특허 만료 예상 시점.</p></div>
+      <div class="item"><div class="dot"></div><div class="yr">2036~2039</div><h4>미국 티르제파타이드</h4><p>마운자로 특허 만료(제형 특허로 2039년까지 연장 가능).</p></div>
+    </div>
+    <p><b>"제네릭"이 아니라 "바이오시밀러"</b> — 이 약들은 단순 화학합성약이 아니라 펩타이드/바이오의약품이라, 완전히 똑같은 복제약이 아니라 별도 임상으로 유사성을 입증한 바이오시밀러(후속약) 형태로 나올 가능성이 큽니다. 값이 극적으로 떨어지기까진 시간이 더 걸릴 수 있어요. 단, 인도·중국 등 특허가 먼저 풀린 나라에서는 저가 버전이 이미 등장하기 시작했습니다.</p>
+  `,
+  t11: `
+    <p>수요 폭발로 정품이 부족했던 2023~2024년, 미국에서는 약국이 성분을 직접 조제해 파는 <b>컴파운딩</b>이 한시적으로 허용됐습니다. FDA가 티르제파타이드(2024.12)·세마글루타이드(2025.2) 품귀 해소를 선언하면서, "정품을 그대로 베낀 조제"는 금지되고 단계적 중단 시한이 적용됐습니다.</p>
+    <div class="warn-box"><strong>⚠️ 불법·위조약의 위험</strong><br>· FDA에 컴파운딩 세마글루타이드 관련 부작용 455건+, 티르제파타이드 320건+ 보고 — 상당수가 용량 착오(다회용 바이알 자가주사)로 입원까지<br>· 존재하지 않는 약국 이름·거짓 라벨의 위조품 유통<br>· 온라인 약국의 상당수가 불법·품질 미달로 의심<br>· 해외 무허가 제조 후 처방 없이 온라인 판매되는 경우 다수</div>
+    <p class="muted"><b>안전 수칙</b> — 정식 처방과 면허 있는 약국·의료기관을 통해서만 구입하고, "처방 없이 싸게 판다"는 온라인 판매는 피하세요. 가격이 지나치게 싸거나 출처가 불분명하면 위조·불법일 가능성이 높습니다.</p>
+  `,
+  t12: `
+    <p class="muted">업계 방향: "작용하는 호르몬을 늘려 감량폭을 더 키운다."</p>
+    <div class="bar-row"><div class="lbl"><span>세마글루타이드 (GLP-1 1개)</span><span>~15%</span></div><div class="bar-track"><div class="bar-fill" style="width:53%; background:linear-gradient(90deg,#9db4cc,#c9d6e6);"></div></div></div>
+    <div class="bar-row"><div class="lbl"><span>티르제파타이드 (GLP-1+GIP)</span><span>~21%</span></div><div class="bar-track"><div class="bar-fill" style="width:75%; background:linear-gradient(90deg,#3b82c4,#60a5fa);"></div></div></div>
+    <div class="bar-row"><div class="lbl"><span>카그리세마 (GLP-1+아밀린)</span><span>~20%</span></div><div class="bar-track"><div class="bar-fill" style="width:71%;"></div></div></div>
+    <div class="bar-row"><div class="lbl"><span>레타트루타이드 (GLP-1+GIP+글루카곤)</span><span>~28%</span></div><div class="bar-track"><div class="bar-fill" style="width:100%; background:linear-gradient(90deg,#e0912f,#f5b96b);"></div></div></div>
+    <ul class="safety-list">
+      <li><span class="ic">🧪</span><span><b>레타트루타이드</b> — 릴리의 3중 작용. 최고 용량 임상 평균 약 28% 감량. 2027~2028년 승인 전망.</span></li>
+      <li><span class="ic">🧪</span><span><b>카그리세마</b> — 노보의 세마글루타이드+아밀린. 약 20% 감량, FDA 심사 중.</span></li>
+      <li><span class="ic">🧪</span><span><b>아미크레틴</b> — GLP-1+아밀린 한 분자. 36주 만에 약 22% 감량으로 기대주.</span></li>
+      <li><span class="ic">💊</span><span><b>경구약 대중화</b> — 경구 위고비(2025.12)·파운다요(2026.4) 승인으로 "주사 기피" 장벽이 낮아지는 중.</span></li>
+    </ul>
+    <p class="muted">효과는 더 커지고, 복용은 더 편해지며(주사→알약), 보험 보장 확대와 특허 만료로 접근성도 점차 넓어지는 방향입니다.</p>
+  `,
+  t13: `
+    <div class="data-table-wrap"><table class="data-table">
+      <thead><tr><th>국가</th><th>대표 약</th><th>실제 자기부담(월)</th><th>체감</th></tr></thead>
+      <tbody>
+        <tr><td>🇰🇷 한국</td><td>위고비·마운자로</td><td>약 21~60만원(전액 자비)</td><td><span class="badge-risk hi">부담 큼</span></td></tr>
+        <tr><td>🇯🇵 일본</td><td>위고비</td><td>정가의 약 30%(공보험, 조건부)</td><td><span class="badge-risk lo">부담 적음</span></td></tr>
+        <tr><td>🇺🇸 미국</td><td>위고비·젭바운드</td><td>정가 $1,300~1,500 / 지원 시 $25~50</td><td><span class="badge-risk hi">정가 최고가</span></td></tr>
+        <tr><td>🇬🇧 영국</td><td>위고비</td><td>NHS £9.90 또는 무료 / 사설 £120~300</td><td><span class="badge-risk mid">중간</span></td></tr>
+        <tr><td>🇩🇪 독일·유럽</td><td>위고비</td><td>월 $300대(네덜란드 ~$296)</td><td><span class="badge-risk lo">비교적 쌈</span></td></tr>
+        <tr><td>🇨🇳 중국</td><td>위고비·국산</td><td>미국比 약 85% 할인가 + 저가 국산</td><td><span class="badge-risk lo">저렴</span></td></tr>
+      </tbody>
+    </table></div>
+    <p class="muted">※ 병원·용량·프로그램·환율에 따라 달라지는 추정치입니다. 미국은 "정가"와 "실제 자비" 격차가 특히 큽니다.</p>
+  `,
+  t14: `
+    <ul class="safety-list">
+      <li><span class="ic">🇺🇸</span><span><b>미국이 가장 비싼 이유</b> — 정부가 약값을 일괄 통제하지 않고 제조사가 자유롭게 정가를 매기는 구조.</span></li>
+      <li><span class="ic">🇪🇺</span><span><b>유럽·일본이 싼 이유</b> — 공보험(단일 지불자)이 제조사와 가격을 협상·통제, 큰 구매력으로 단가를 낮춥니다.</span></li>
+      <li><span class="ic">🇰🇷</span><span><b>한국이 애매한 이유</b> — 정가는 미국보다 낮지만 비만약이 비급여라 환자가 100% 부담(싼 정가 × 전액 자비).</span></li>
+      <li><span class="ic">🇨🇳</span><span><b>중국이 저렴한 이유</b> — 거대 시장·현지 제약사 경쟁·2026년 특허 만료로 저가 바이오시밀러 유입.</span></li>
+    </ul>
+    <p><b>국가가 보조하는 이유</b> — 비만을 개인 의지 문제가 아닌 <b>질병</b>으로 보고, 지금 약값을 대는 것이 나중의 더 큰 비용을 막는다는 논리입니다. 합병증(당뇨·심혈관·신장질환) 예방, 노동생산성 개선이 근거입니다. 다만 재정 부담과 "사실상 평생 투약" 우려로 대부분 BMI 기준·배급제 같은 조건을 겁니다.</p>
+  `,
+  t15: `
+    <p class="muted">처방은 폭발적으로 늘었습니다(미국 2020~2023년 약 600% 증가).</p>
+    <div class="two-col">
+      <div class="mini-card"><span class="pill" style="background:var(--mint-light);color:var(--mint-dark);">긍정적 변화</span><p>비만을 치료 가능한 질병으로 재정의해 낙인 완화, 혈당·심혈관 등 실제 건강 지표 개선, "살은 노력으로만" 통념에 도전.</p></div>
+      <div class="mini-card"><span class="pill" style="background:#dcecf9;color:#245e8f;">새로운 우려</span><p>"쉬운 길" 낙인(조지타운대: 약으로 감량한 여성이 더 부정적으로 평가됨), 고가로 인한 접근 불평등, 사이즈이즘·섭식장애 조장 우려.</p></div>
+    </div>
+    <div class="hook-box"><div class="big">⚖️ 낙인의 역설</div><p>"질병 치료"라는 인식은 수치심을 덜지만, "약으로 손쉽게 뺐다"는 새로운 판단을 낳습니다. 라이스대 연구는 약을 쓴 게 살을 못 뺀 것보다 더 큰 비난을 받기도 한다고 지적합니다.</p></div>
+    <p class="muted">핵심 쟁점은 "접근성"입니다. 보험·보조가 없으면 부유한 사람만 혜택을 보는 건강 불평등이 커질 수 있어, 각국의 보장 정책이 사회적 형평성 논쟁의 핵심입니다.</p>
+  `,
+  t16: `
+    <p>일본은 위고비를 <b>공보험(NHI)</b>으로 보장하는 드문 나라지만, 조건이 매우 까다롭습니다. 2023년 3월 제조·판매 승인, 같은 해 11월 22일 공보험 등재 — 비만치료제가 일본 공보험에 오른 건 약 30년 만이었습니다.</p>
+    <div class="mini-card" style="margin:10px 0;"><h4>급여(3할 부담) 조건</h4><ul class="safety-list" style="margin-top:6px;">
+      <li><span class="ic">📏</span><span>BMI ≥ 35, 또는 BMI ≥ 27 + 비만 관련 건강장애 2개 이상</span></li>
+      <li><span class="ic">🗓️</span><span>6개월 이상 식이·운동요법에도 개선 불충분</span></li>
+      <li><span class="ic">🏥</span><span>전문의가 있는 인증 시설 + 관리영양사 포함 다직종 팀</span></li>
+    </ul></div>
+    <div class="two-col">
+      <div class="mini-card"><span class="pill" style="background:var(--mint-light);color:var(--mint-dark);">보험 적용 시</span><h4>월 ¥2,120~12,120</h4><p>3할 부담. 진찰·검사비 포함 월 1.5~2만엔 수준.</p></div>
+      <div class="mini-card"><span class="pill" style="background:#dcecf9;color:#245e8f;">자비 진료 시</span><h4>월 ¥30,000~60,000</h4><p>조건 미충족·미용 목적이면 자유진료.</p></div>
+    </div>
+    <p class="muted">후생노동성 시설 기준이 엄격해 급여 처방 가능한 병원 자체가 적습니다. "공보험이 있어도 실제 문턱은 높다"는 구조입니다. 마운자로는 당뇨 치료제로 쓰이며 비만 목적 자비 처방도 등장하고 있습니다.</p>
+  `,
+  t17: `
+    <ul class="safety-list">
+      <li><span class="ic">💳</span><span><b>상업보험+지원카드</b> — 월 $25까지(공보험 가입자는 사용 불가)</span></li>
+      <li><span class="ic">🏛️</span><span><b>메디케어 브리지</b>(2026.7~2027.12) — 월 $50, 조건 충족 시</span></li>
+      <li><span class="ic">🏭</span><span><b>제조사 직판(자비)</b> — 월 $199~449(경구 저용량 $149)</span></li>
+      <li><span class="ic">🏷️</span><span><b>정가</b> — 위고비 ~$1,350, 젭바운드 ~$1,086</span></li>
+      <li><span class="ic">❓</span><span><b>메디케이드</b> — 주별 상이, 2026년 초 13개 주만 비만 목적 보장</span></li>
+    </ul>
+    <p>메디케어는 순수 체중감량만으론 여전히 미보장이며 심혈관 위험감소 적응증이어야 Part D로 보장됩니다. 메디케이드는 예산 압박으로 캘리포니아 등 4개 주가 보장을 <b>폐지</b>했습니다. 고용주 보험도 비용 부담에 이탈이 늘어 2026년 500인 이상 기업의 6%가 보장을 중단했고, GLP-1이 전체 의료 청구비의 11.4%(2023년 6.9%)를 차지합니다. 지원카드는 메디케어·메디케이드·VA 가입자는 사용할 수 없어, 저소득 고령층이 오히려 할인에서 배제되는 역설이 있습니다.</p>
+    <p class="muted">요약 — 미국은 세계 최고 정가($1,350)와 최저 부담($25)이 공존합니다. "보장 여부"가 곧 접근성을 결정하는 나라입니다.</p>
+  `
+};
+
+/* ============================================================
+   LEARN (마운자로 역사 + 플라시보 과학 + GLP-1 백과사전)
+   ============================================================ */
+function renderLearn(){
+  if(learnTopic) return renderLearnTopic(learnTopic);
+  return `
+    <div class="app-header"><div><h1>📖 알아보기</h1><div class="sub">왜 이 앱이 효과가 있을까?</div></div></div>
+
+    <div class="learn-hero">
+      <h2>이미 그 감각을 아는 당신에게 더 강하게 작동하는 이유</h2>
+      <p>마운자로·위고비는 "포만감을 유지시켜 덜 먹게" 만듭니다. 실제로 주사를 맞아본 사람은 그 느낌을 몸이 기억하고 있어서, 뇌의 <b>인식·기대·의식</b>만으로도 그 포만 메커니즘 일부를 다시 불러올 수 있다는 과학적 근거가 있습니다. 이 앱은 그 기억을 아래 3가지 레버로 활용해 실제 투약 빈도·증량을 줄이는 걸 돕습니다.</p>
+    </div>
+
+    <div class="card">
+      <div class="lever-card">
+        <div class="lever-num">1</div>
+        <div class="body">
+          <h3>마인드셋이 포만 호르몬을 바꾼다</h3>
+          <p>같은 380kcal 밀크셰이크라도 "620kcal 고칼로리"라고 믿은 사람은 배고픔 호르몬 <b>그렐린</b>이 크게 감소했어요. 몸은 실제 영양보다 '믿음'에 반응했습니다.</p>
+          <div class="src">Crum et al., Health Psychology (2011) — "Mind over Milkshakes"</div>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="lever-card">
+        <div class="lever-num">2</div>
+        <div class="body">
+          <h3>가짜인 걸 알고도 듣는 오픈라벨 플라시보</h3>
+          <p>"이건 가짜약입니다"라고 대놓고 알려줘도 체중 감량·식욕 감소 효과가 나타났어요. 매일의 <b>의식(ritual)</b> 자체가 자기조절력을 만듭니다 — 이 앱의 "가짜 주사" 원리예요.</p>
+          <div class="src">오픈라벨 플라시보(OLP) 비만 RCT</div>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="lever-card">
+        <div class="lever-num">3</div>
+        <div class="body">
+          <h3>상상으로 먹으면 실제로 덜 먹는다</h3>
+          <p>어떤 음식을 먹는 상상을 여러 번 반복하면, 그 음식을 실제로 <b>덜 먹게</b> 됩니다(정신적 습관화). 야식 SOS의 "상상으로 먹기" 기능의 근거예요.</p>
+          <div class="src">Morewedge et al., Science (2010)</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>💉 마운자로, 어디서 왔을까 — GLP-1 30년 역사</h2></div>
+      <div class="tl">
+        <div class="item"><div class="dot"></div><div class="yr">1992 → 2005</div><h4>독도마뱀 침샘에서 시작된 발견</h4><p>독도마뱀 독에서 발견된 엑센딘-4를 합성해 <b>엑세나타이드(바이에타)</b>로 개발, 2005년 최초의 GLP-1 당뇨약으로 FDA 승인됐어요.</p></div>
+        <div class="item"><div class="dot"></div><div class="yr">2010 → 2014</div><h4>리라글루타이드, 비만약으로 확장</h4><p>빅토자(당뇨, 2010)에 이어 <b>삭센다</b>(비만, 2014)가 나왔지만 매일 주사에 감량 효과는 약 8% 수준이었어요.</p></div>
+        <div class="item"><div class="dot"></div><div class="yr">2017 → 2021</div><h4>세마글루타이드, 판을 바꾸다</h4><p>주 1회로 편의성을 높인 세마글루타이드가 오젬픽(당뇨, 2017)에 이어 <b>위고비</b>(비만, 2021)로 승인 — 약 15% 감량으로 시장을 뒤흔들었어요.</p></div>
+        <div class="item"><div class="dot"></div><div class="yr">2022 → 2023</div><h4>마운자로, 이중 작용의 등장</h4><p>GLP-1에 <b>GIP</b> 작용을 더한 이중작용 티르제파타이드가 마운자로(당뇨, 2022), 젭바운드(비만, 2023)로 승인 — 최대 약 21~22% 감량까지 도달했어요.</p></div>
+        <div class="item"><div class="dot"></div><div class="yr">2025 → 2026</div><h4>먹는 약의 시대</h4><p>경구 위고비(2025.12 승인)와 파운다요(오르포글리프론, 2026년경)가 나오며 "매일 알약"으로 접근 장벽이 낮아지는 중이에요.</p></div>
+      </div>
+      <p class="muted" style="margin-top:6px;">이 앱은 이 약들을 대체하지 않아요. 대신 약이 유도하는 행동(포만 유지·야식 절제)을 <b>약 없이 심리 도구로 지원</b>합니다.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>🍽️ 진짜로 배부르게 먹는 법</h2></div>
+      <p class="muted">가짜 심리 장치만으론 부족해요. 실제로 오래 배부른 음식을 소량으로 먹어야 지속됩니다.</p>
+      <ul class="safety-list">
+        <li><span class="ic">🥔</span><span><b>삶은 감자</b> — 측정된 음식 중 포만지수 최고(흰빵의 3배).</span></li>
+        <li><span class="ic">🍗</span><span><b>단백질</b> — 닭가슴살·달걀·그릭요거트가 포만 호르몬을 가장 강하게 자극.</span></li>
+        <li><span class="ic">🌾</span><span><b>섬유질</b> — 베리류·콩·귀리가 위 배출을 늦춰 포만을 유지.</span></li>
+        <li><span class="ic">🥒</span><span><b>볼륨 이팅</b> — 오이·브로콜리처럼 물+섬유가 많아 부피 대비 칼로리가 낮은 음식.</span></li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>📚 GLP-1 백과사전</h2><span class="tag">17개 주제</span></div>
+      <p class="muted" style="margin-bottom:2px;">원리·부작용·역사·시장·비용까지, 마운자로·위고비에 대해 더 깊이 알고 싶다면 아래에서 골라 읽어보세요.</p>
+      ${TOPIC_CATEGORIES.map(cat => `
+        <div class="topic-menu-cat">${cat.label}</div>
+        ${TOPICS.filter(t=>t.cat===cat.key).map(t => `
+          <div class="topic-row" data-topic="${t.key}">
+            <div class="num">${t.num}</div>
+            <span class="ic">${t.ic}</span>
+            <span class="t">${t.title}</span>
+            <span class="arrow">›</span>
+          </div>
+        `).join('')}
+      `).join('')}
+    </div>
+
+    <div class="safety-note">
+      ⚕️ <strong>중요:</strong> 이 앱은 심리적 자기관리 도구이며 실제 GLP-1 약물이나 의료 처방을 대체하지 않습니다. "증량 보류" 기능은 실제 처방을 임의로 바꾸라는 권고가 아니라, 리추얼로 갈망을 버틴 기록을 남기는 용도입니다. <strong>실제 투약량·투약 간격 조정은 반드시 처방 의사와 상의 후 결정하세요.</strong> 정밀 칼로리 계산이 아닌 습관 형성이 목적이며, 과도한 결식은 건강에 해롭습니다.
+    </div>
+  `;
+}
+
+function renderLearnTopic(key){
+  const t = TOPICS.find(x=>x.key===key);
+  if(!t) return '';
+  const idx = TOPICS.findIndex(x=>x.key===key);
+  const prev = TOPICS[idx-1];
+  const next = TOPICS[idx+1];
+  return `
+    <div class="topic-detail-head">
+      <button class="topic-back" id="topicBackBtn">←</button>
+      <div>
+        <div class="topic-detail-num">주제 ${t.num} / 17</div>
+        <div class="topic-detail-title">${t.ic} ${t.title}</div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:14px;">
+      ${TOPIC_CONTENT[t.key]}
+    </div>
+    <div class="row" style="gap:8px;">
+      <button class="btn secondary" style="flex:1;" id="topicPrevBtn" ${prev?'':'disabled'}>${prev ? '← '+prev.num+'. '+prev.title : '처음이에요'}</button>
+      <button class="btn secondary" style="flex:1;" id="topicNextBtn" ${next?'':'disabled'}>${next ? next.num+'. '+next.title+' →' : '마지막이에요'}</button>
+    </div>
+    <p class="muted" style="text-align:center; margin-top:14px;">
+      ⚕️ 교육용 설명이며 의학적 진단·처방을 대체하지 않습니다. 실제 사용·용량·부작용 대응은 반드시 의사·약사와 상의하세요. 수치는 임상시험 평균값으로 개인차가 있습니다.
+    </p>
+  `;
+}
+
+function bindLearnEvents(){
+  document.querySelectorAll('.topic-row[data-topic]').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      learnTopic = el.getAttribute('data-topic');
+      window.scrollTo(0,0);
+      render();
+    });
+  });
+  const backBtn = document.getElementById('topicBackBtn');
+  if(backBtn) backBtn.addEventListener('click', ()=>{ learnTopic = null; render(); });
+  const prevBtn = document.getElementById('topicPrevBtn');
+  if(prevBtn) prevBtn.addEventListener('click', ()=>{
+    const idx = TOPICS.findIndex(x=>x.key===learnTopic);
+    if(idx>0){ learnTopic = TOPICS[idx-1].key; window.scrollTo(0,0); render(); }
+  });
+  const nextBtn = document.getElementById('topicNextBtn');
+  if(nextBtn) nextBtn.addEventListener('click', ()=>{
+    const idx = TOPICS.findIndex(x=>x.key===learnTopic);
+    if(idx < TOPICS.length-1){ learnTopic = TOPICS[idx+1].key; window.scrollTo(0,0); render(); }
+  });
+}
+
+/* ============================================================
+   HISTORY (기록)
+   ============================================================ */
+function renderHistory(){
+  const p = state.profile;
+  const ritualDays = state.rituals.length;
+  const realDoseDays = state.doses.filter(d=>d.done).length;
+  const sosTotal = state.sosSessions.length;
+  const surfed = state.sosSessions.filter(s=>s.outcome==='surfed'||s.outcome==='imagined').length;
+  const rate = sosTotal ? Math.round((surfed/sosTotal)*100) : 0;
+
+  const recentRituals = [...state.rituals].sort((a,b)=> a.date<b.date?1:-1).slice(0,10);
+  const recentDoses = [...state.doses].sort((a,b)=> a.date<b.date?1:-1).slice(0,10);
+  const recentSos = [...state.sosSessions].sort((a,b)=> a.startedAt<b.startedAt?1:-1).slice(0,10);
+
+  const toolLabel = { urge:'파도타기', game:'반응챌린지', halt:'HALT', delivery:'상상먹기' };
+  const outcomeLabel = { surfed:'✅ 넘김', gave_in:'😔 무너짐', imagined:'✅ 상상으로 해결', closed:'닫음' };
+
+  return `
+    <div class="app-header"><div><h1>🕘 기록</h1><div class="sub">실투약 · 리추얼 · 야식 SOS 히스토리</div></div></div>
+
+    <div class="hist-stat-row">
+      <div class="hist-stat"><div class="n">${ritualDays}일</div><div class="l">누적 리추얼 완료</div></div>
+      <div class="hist-stat"><div class="n">${p.titrationHolds||0}회</div><div class="l">증량 대신 리추얼</div></div>
+    </div>
+    <div class="hist-stat-row">
+      <div class="hist-stat"><div class="n">${realDoseDays}회</div><div class="l">누적 실제 투약</div></div>
+      <div class="hist-stat"><div class="n">${rate}%</div><div class="l">SOS 넘김 성공률</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>💊 최근 실제 투약</h2></div>
+      ${recentDoses.length ? recentDoses.map(d=>`<div class="log-item"><span>${d.dose}${d.site!==undefined?' · '+INJECTION_SITES[d.site]:''}</span><span class="d">${fmtShort(d.date)}${d.takenAt?' '+d.takenAt:''}</span></div>`).join('') : `<div class="empty-hint">아직 실제 투약 기록이 없어요.</div>`}
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>💉 최근 리추얼</h2></div>
+      ${recentRituals.length ? recentRituals.map(r=>`<div class="log-item"><span>리추얼 완료</span><span class="d">${r.date} ${r.doneAt}</span></div>`).join('') : `<div class="empty-hint">아직 기록이 없어요. 홈에서 오늘의 리추얼을 시작해보세요.</div>`}
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>🌙 최근 야식 SOS</h2></div>
+      ${recentSos.length ? recentSos.map(s=>`<div class="log-item"><span>${s.tools.map(t=>toolLabel[t]||t).join(', ')}</span><span class="d">${outcomeLabel[s.outcome]||s.outcome}</span></div>`).join('') : `<div class="empty-hint">아직 SOS 사용 기록이 없어요.</div>`}
+    </div>
+  `;
+}
+
+/* ============================================================
+   SETTINGS
+   ============================================================ */
+function renderSettings(){
+  const p = state.profile;
+  return `
+    <div class="app-header"><div><h1>⚙ 설정</h1><div class="sub">리추얼 · 안전 관리</div></div></div>
+    <div class="card">
+      <div class="field"><label>데일리 리추얼 시각</label><input type="time" id="st-ritualTime" value="${p.ritualTime}"></div>
+      <div class="field-row">
+        <div class="field"><label>취약 시간대 시작</label><input type="time" id="st-vulnStart" value="${p.vulnerableWindow[0]}"></div>
+        <div class="field"><label>취약 시간대 끝</label><input type="time" id="st-vulnEnd" value="${p.vulnerableWindow[1]}"></div>
+      </div>
+      <div class="field"><label>최소 단백질 목표 (g/일)</label><input type="number" id="st-protein" value="${p.minProteinGoal}"></div>
+      <button class="btn block" id="stSaveBtn">저장</button>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>데이터</h2></div>
+      <p class="muted" style="margin-bottom:12px;">모든 기록은 이 기기에만 저장됩니다(로컬 우선). 초기화하면 되돌릴 수 없어요.</p>
+      <button class="btn secondary block" id="stResetBtn" style="color:var(--danger); border-color:var(--danger);">전체 데이터 초기화</button>
+    </div>
+    ${renderDisclaimer()}
+  `;
+}
+function bindSettingsEvents(){
+  document.getElementById('stSaveBtn').addEventListener('click', ()=>{
+    const p = state.profile;
+    p.ritualTime = document.getElementById('st-ritualTime').value || p.ritualTime;
+    p.vulnerableWindow = [document.getElementById('st-vulnStart').value || p.vulnerableWindow[0], document.getElementById('st-vulnEnd').value || p.vulnerableWindow[1]];
+    p.minProteinGoal = parseInt(document.getElementById('st-protein').value,10) || p.minProteinGoal;
+    saveState();
+    view = 'home';
+    render();
+  });
+  document.getElementById('stResetBtn').addEventListener('click', ()=>{
+    if(confirm('정말 모든 기록을 초기화할까요? 이 작업은 되돌릴 수 없습니다.')){
+      localStorage.removeItem(STORAGE_KEY);
+      state = DEFAULT_STATE();
+      ob = { step:0 };
+      view = 'home';
+      render();
+    }
+  });
+}
+
+function renderDisclaimer(){
+  return `<div class="disclaimer">⚕️ 이 앱은 심리적 자기관리 도구이며 실제 의료 처방을 대체하지 않습니다. 소식은 굶기가 아니며, 최소 영양을 지키세요. 치료가 필요하면 반드시 의사와 상담하세요.</div>`;
+}
+
+render();
+</script>
+</body>
+</html>

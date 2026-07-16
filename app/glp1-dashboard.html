@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>GLP-1 자기관리 대시보드</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<style>
+  :root{
+    --mint: #14b8a6;
+    --mint-light: #ccfbf1;
+    --mint-dark: #0f766e;
+    --navy: #0f172a;
+    --navy-light: #334155;
+    --bg: #f4f7f9;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --danger: #ef4444;
+    --warn: #f59e0b;
+    --radius: 16px;
+  }
+  *{ box-sizing:border-box; }
+  body{
+    margin:0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Pretendard", "Apple SD Gothic Neo", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--navy);
+    -webkit-font-smoothing: antialiased;
+  }
+  #app{ max-width: 960px; margin: 0 auto; padding: 12px 12px 100px; }
+  h1,h2,h3,p{ margin:0; }
+  button{ font-family:inherit; cursor:pointer; border:none; }
+  input, select{ font-family:inherit; }
+
+  /* header */
+  .app-header{ display:flex; align-items:center; justify-content:space-between; padding: 14px 4px; }
+  .app-header h1{ font-size:1.05rem; font-weight:800; color: var(--navy); }
+  .app-header .sub{ font-size:0.72rem; color:var(--navy-light); margin-top:2px; }
+  .icon-btn{ background:var(--card); border:1px solid var(--border); border-radius:10px; width:38px; height:38px; display:flex; align-items:center; justify-content:center; font-size:1.1rem; }
+
+  /* summary bar */
+  .summary-bar{ display:grid; grid-template-columns: repeat(3,1fr); gap:10px; margin-bottom:14px; }
+  .summary-tile{ background: linear-gradient(135deg, var(--navy) 0%, #1e2b45 100%); color:#fff; border-radius: var(--radius); padding:14px 10px; text-align:center; }
+  .summary-tile .label{ font-size:0.68rem; opacity:0.75; margin-bottom:6px; }
+  .summary-tile .value{ font-size:1.35rem; font-weight:800; color: var(--mint-light); }
+  .summary-tile .value.small{ font-size:1rem; }
+
+  /* grid */
+  .dashboard-grid{ display:grid; grid-template-columns: 1fr; gap:14px; }
+  @media (min-width: 760px){
+    .dashboard-grid{ grid-template-columns: 1fr 1fr; }
+  }
+
+  .card{ background: var(--card); border-radius: var(--radius); border:1px solid var(--border); padding:16px; box-shadow: 0 1px 2px rgba(15,23,42,0.04); }
+  .card-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+  .card-head h2{ font-size:0.95rem; font-weight:800; }
+  .card-head .tag{ font-size:0.65rem; padding:3px 8px; border-radius:999px; background: var(--mint-light); color: var(--mint-dark); font-weight:700; }
+
+  .big-number{ font-size:1.9rem; font-weight:800; color:var(--navy); line-height:1.1; }
+  .row{ display:flex; align-items:center; gap:8px; }
+  .row.between{ justify-content:space-between; }
+  .muted{ color: var(--navy-light); font-size:0.78rem; }
+
+  .btn{ background: var(--mint); color:#fff; font-weight:700; font-size:0.82rem; padding:10px 14px; border-radius:10px; transition: transform .05s; }
+  .btn:active{ transform: scale(0.97); }
+  .btn.secondary{ background: var(--bg); color: var(--navy); border:1px solid var(--border); }
+  .btn.small{ padding:7px 10px; font-size:0.74rem; }
+  .btn.block{ width:100%; }
+  .btn:disabled{ opacity:0.45; cursor:default; }
+
+  .pill-row{ display:flex; flex-wrap:wrap; gap:6px; }
+  .pill{ padding:6px 10px; border-radius:999px; background:var(--bg); border:1px solid var(--border); font-size:0.72rem; font-weight:600; color:var(--navy-light); }
+
+  .field{ margin-bottom:12px; }
+  .field label{ display:block; font-size:0.75rem; font-weight:700; color:var(--navy-light); margin-bottom:5px; }
+  .field input, .field select{ width:100%; padding:10px 10px; border-radius:10px; border:1px solid var(--border); font-size:0.9rem; background:#fff; color:var(--navy); }
+  .field-row{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+
+  .divider{ height:1px; background:var(--border); margin:12px 0; }
+
+  .progress-bar{ height:10px; border-radius:999px; background:var(--bg); overflow:hidden; border:1px solid var(--border); }
+  .progress-bar .fill{ height:100%; background: var(--mint); transition: width .3s; }
+  .progress-bar .fill.done{ background:#10b981; }
+
+  .slider-item{ margin-bottom:14px; }
+  .slider-item .row.between{ margin-bottom:4px; }
+  .slider-item input[type=range]{ width:100%; accent-color: var(--mint); }
+
+  .cup-row{ display:flex; gap:6px; flex-wrap:wrap; }
+  .cup{ width:32px; height:32px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:1rem; background:var(--bg); border:1px solid var(--border); }
+  .cup.filled{ background: var(--mint-light); border-color: var(--mint); }
+
+  .checklist{ background:var(--card); border-radius:var(--radius); border:1px solid var(--border); padding:14px 16px; margin-top:14px; }
+  .checklist-item{ display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--border); font-size:0.86rem; font-weight:600; }
+  .checklist-item:last-child{ border-bottom:none; }
+  .check-dot{ width:22px; height:22px; border-radius:50%; border:2px solid var(--border); display:flex; align-items:center; justify-content:center; font-size:0.7rem; flex-shrink:0; }
+  .check-dot.done{ background: var(--mint); border-color: var(--mint); color:#fff; }
+  .checklist-item.done span.label{ color: var(--navy-light); text-decoration: line-through; }
+
+  .nsv-list{ display:flex; flex-direction:column; gap:6px; margin-top:8px; max-height:120px; overflow-y:auto; }
+  .nsv-item{ font-size:0.78rem; background:var(--bg); border-radius:8px; padding:6px 8px; }
+  .nsv-item .d{ color:var(--navy-light); font-size:0.68rem; }
+
+  .modal-overlay{ position:fixed; inset:0; background:rgba(15,23,42,0.55); display:flex; align-items:flex-end; justify-content:center; z-index:50; }
+  @media (min-width:640px){ .modal-overlay{ align-items:center; } }
+  .modal{ background:#fff; width:100%; max-width:480px; border-radius:20px 20px 0 0; padding:22px; max-height:92vh; overflow-y:auto; }
+  @media (min-width:640px){ .modal{ border-radius:20px; } }
+  .modal h2{ font-size:1.15rem; font-weight:800; margin-bottom:4px; }
+  .modal .muted{ margin-bottom:16px; display:block; }
+
+  .disclaimer{ font-size:0.68rem; color:var(--navy-light); text-align:center; margin-top:20px; line-height:1.5; padding:0 10px; }
+
+  .badge-mode{ font-size:0.68rem; font-weight:700; padding:3px 8px; border-radius:6px; }
+  .badge-mode.injection{ background:#e0e7ff; color:#3730a3; }
+  .badge-mode.oral{ background:#fef3c7; color:#92400e; }
+
+  canvas{ max-height:180px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+const STORAGE_KEY = 'glp1_dashboard_v1';
+
+const DRUG_CONFIG = {
+  mounjaro:      { label:'마운자로 (티르제파타이드)', route:'injection', frequency:'weekly', doseSteps:['2.5mg','5mg','7.5mg','10mg','12.5mg','15mg'], fastingTimer:false },
+  wegovy_inj:    { label:'위고비 주사 (세마글루타이드)', route:'injection', frequency:'weekly', doseSteps:['0.25mg','0.5mg','1mg','1.7mg','2.4mg'], fastingTimer:false },
+  wegovy_oral:   { label:'경구 위고비 (경구 세마글루타이드)', route:'oral', frequency:'daily', doseSteps:['3mg','7mg','14mg','25mg','50mg'], fastingTimer:true },
+  orforglipron:  { label:'파운다요 (오르포글리프론)', route:'oral', frequency:'daily', doseSteps:['3mg','6mg','12mg','36mg','45mg'], fastingTimer:false }
+};
+
+const INJECTION_SITES = ['복부 좌측','복부 우측','허벅지 좌측','허벅지 우측','팔 좌측','팔 우측'];
+const WEEKDAY_LABELS = ['일','월','화','수','목','금','토'];
+
+const DEFAULT_STATE = () => ({
+  profile: null,
+  doses: [],
+  symptoms: [],
+  nutrition: [],
+  weights: [],
+  streak: { current: 0, best: 0, lastCheckDate: null }
+});
+
+let state = loadState();
+let symptomChart = null;
+let weightChart = null;
+let fastingIntervalId = null;
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return DEFAULT_STATE();
+    const parsed = JSON.parse(raw);
+    return Object.assign(DEFAULT_STATE(), parsed);
+  }catch(e){
+    return DEFAULT_STATE();
+  }
+}
+function saveState(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+/* ---------- date helpers ---------- */
+function todayStr(){
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function toDate(str){ const [y,m,d] = str.split('-').map(Number); return new Date(y, m-1, d); }
+function addDays(str, n){ const d = toDate(str); d.setDate(d.getDate()+n); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function diffDays(a, b){ return Math.round((toDate(b) - toDate(a)) / 86400000); }
+function fmtShort(str){ const d = toDate(str); return `${d.getMonth()+1}/${d.getDate()}`; }
+
+/* ---------- render root ---------- */
+function render(){
+  const app = document.getElementById('app');
+  if(!state.profile){
+    app.innerHTML = renderOnboarding();
+    bindOnboardingEvents();
+    return;
+  }
+  maybeUpdateStreak(todayChecklistStatus().every(i => i.done));
+  app.innerHTML = renderHeader() + renderSummaryBar() + renderDashboardGrid() + renderChecklist() + renderDisclaimer();
+  bindDashboardEvents();
+  renderSymptomChart();
+  renderWeightChart();
+  setupFastingInterval();
+}
+
+/* ============================================================
+   ONBOARDING
+   ============================================================ */
+function renderOnboarding(){
+  return `
+  <div class="modal-overlay">
+    <div class="modal">
+      <h2>시작하기 전에</h2>
+      <span class="muted">사용 중인 약물과 목표를 입력하면 맞춤 대시보드가 만들어져요.</span>
+      <form id="onboardingForm">
+        <div class="field">
+          <label>사용 약물</label>
+          <select id="ob-drug" required>
+            ${Object.entries(DRUG_CONFIG).map(([k,v]) => `<option value="${k}">${v.label}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field">
+          <label>현재 용량</label>
+          <select id="ob-dose" required></select>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>시작일</label>
+            <input type="date" id="ob-startDate" value="${todayStr()}" required>
+          </div>
+          <div class="field" id="ob-doseDayWrap">
+            <label>투여 요일</label>
+            <select id="ob-doseDay">
+              ${WEEKDAY_LABELS.map((w,i)=>`<option value="${i}">${w}요일</option>`).join('')}
+            </select>
+          </div>
+          <div class="field" id="ob-doseTimeWrap" style="display:none;">
+            <label>복용 시각</label>
+            <input type="time" id="ob-doseTime" value="08:00">
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>시작 체중 (kg)</label>
+            <input type="number" step="0.1" id="ob-startWeight" placeholder="예: 92.0" required>
+          </div>
+          <div class="field">
+            <label>목표 체중 (kg)</label>
+            <input type="number" step="0.1" id="ob-goalWeight" placeholder="예: 75.0" required>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>단백질 목표 (g/일)</label>
+            <input type="number" id="ob-proteinGoal" value="100" required>
+          </div>
+          <div class="field">
+            <label>수분 목표 (컵/일)</label>
+            <input type="number" id="ob-waterGoal" value="8" required>
+          </div>
+        </div>
+        <button type="submit" class="btn block">대시보드 시작하기</button>
+      </form>
+    </div>
+  </div>`;
+}
+
+function bindOnboardingEvents(){
+  const drugSel = document.getElementById('ob-drug');
+  const doseSel = document.getElementById('ob-dose');
+  const doseDayWrap = document.getElementById('ob-doseDayWrap');
+  const doseTimeWrap = document.getElementById('ob-doseTimeWrap');
+
+  function syncDrugFields(){
+    const cfg = DRUG_CONFIG[drugSel.value];
+    doseSel.innerHTML = cfg.doseSteps.map(d => `<option value="${d}">${d}</option>`).join('');
+    if(cfg.route === 'injection'){
+      doseDayWrap.style.display = '';
+      doseTimeWrap.style.display = 'none';
+    }else{
+      doseDayWrap.style.display = 'none';
+      doseTimeWrap.style.display = '';
+    }
+  }
+  drugSel.addEventListener('change', syncDrugFields);
+  syncDrugFields();
+
+  document.getElementById('onboardingForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const drugKey = drugSel.value;
+    const cfg = DRUG_CONFIG[drugKey];
+    const startDate = document.getElementById('ob-startDate').value;
+    const startWeight = parseFloat(document.getElementById('ob-startWeight').value);
+
+    state.profile = {
+      drug: drugKey,
+      route: cfg.route,
+      frequency: cfg.frequency,
+      startDate,
+      doseStartDate: startDate,
+      currentDose: doseSel.value,
+      doseDay: parseInt(document.getElementById('ob-doseDay').value, 10),
+      doseTime: document.getElementById('ob-doseTime').value || '08:00',
+      fastingTimer: cfg.fastingTimer,
+      proteinGoal: parseInt(document.getElementById('ob-proteinGoal').value, 10),
+      waterGoal: parseInt(document.getElementById('ob-waterGoal').value, 10),
+      startWeight,
+      goalWeight: parseFloat(document.getElementById('ob-goalWeight').value),
+      lastInjectionSiteIndex: -1
+    };
+    state.weights.push({ date: startDate, kg: startWeight, nsv: '' });
+    saveState();
+    render();
+  });
+}
+
+/* ============================================================
+   HEADER + SUMMARY BAR
+   ============================================================ */
+function renderHeader(){
+  const cfg = DRUG_CONFIG[state.profile.drug];
+  return `
+  <div class="app-header">
+    <div>
+      <h1>GLP-1 자기관리 대시보드</h1>
+      <div class="sub">${cfg.label} · <span class="badge-mode ${cfg.route}">${cfg.route === 'injection' ? '주사형' : '경구형'}</span></div>
+    </div>
+    <button class="icon-btn" id="resetBtn" title="설정 초기화">⚙</button>
+  </div>`;
+}
+
+function computeNextInjectionDate(){
+  const p = state.profile;
+  const injDoses = state.doses.filter(d => d.done).sort((a,b)=> a.date < b.date ? 1 : -1);
+  let d;
+  if(injDoses.length > 0){
+    d = addDays(injDoses[0].date, 7);
+  }else{
+    // no doses logged yet: find first occurrence of doseDay on/after startDate
+    d = p.startDate;
+    while(toDate(d).getDay() !== p.doseDay){ d = addDays(d, 1); }
+  }
+  // roll forward to the next upcoming occurrence (weekly cadence)
+  while(diffDays(d, todayStr()) > 0){ d = addDays(d, 7); }
+  return d;
+}
+
+function isDoseTakenOn(dateStr){
+  return state.doses.some(d => d.date === dateStr && d.done);
+}
+
+function computeStreakDisplay(){
+  return state.streak.current;
+}
+
+function computeWeightChangeText(){
+  if(state.weights.length === 0) return { value:'기록 없음', small:true };
+  const sorted = [...state.weights].sort((a,b)=> a.date < b.date ? -1 : 1);
+  const latest = sorted[sorted.length-1].kg;
+  const diff = (latest - state.profile.startWeight);
+  const sign = diff <= 0 ? '−' : '+';
+  return { value: `${sign}${Math.abs(diff).toFixed(1)}kg`, small:false };
+}
+
+function renderSummaryBar(){
+  const p = state.profile;
+  let medTile;
+  if(p.route === 'injection'){
+    const nextDate = computeNextInjectionDate();
+    const dday = diffDays(todayStr(), nextDate);
+    medTile = { label:'다음 투여', value: dday === 0 ? 'D-DAY' : (dday > 0 ? `D-${dday}` : `D+${Math.abs(dday)}`) };
+  }else{
+    const takenToday = state.doses.some(d => d.date === todayStr() && d.done);
+    medTile = { label:'오늘 복용', value: takenToday ? '완료 ✓' : '대기중', small:!takenToday };
+  }
+  const weightInfo = computeWeightChangeText();
+
+  return `
+  <div class="summary-bar">
+    <div class="summary-tile">
+      <div class="label">${medTile.label}</div>
+      <div class="value ${medTile.small ? 'small':''}">${medTile.value}</div>
+    </div>
+    <div class="summary-tile">
+      <div class="label">연속 기록 스트릭</div>
+      <div class="value">${computeStreakDisplay()}일</div>
+    </div>
+    <div class="summary-tile">
+      <div class="label">체중 변화</div>
+      <div class="value ${weightInfo.small?'small':''}">${weightInfo.value}</div>
+    </div>
+  </div>`;
+}
+
+/* ============================================================
+   DASHBOARD GRID
+   ============================================================ */
+function renderDashboardGrid(){
+  return `<div class="dashboard-grid">
+    ${renderMedicationCard()}
+    ${renderSymptomCard()}
+    ${renderNutritionCard()}
+    ${renderProgressCard()}
+  </div>`;
+}
+
+/* ---------- Module A: Medication ---------- */
+function computeNextTitrationDate(){
+  const p = state.profile;
+  let candidate = addDays(p.doseStartDate, 28);
+  while(diffDays(candidate, todayStr()) >= 0){
+    candidate = addDays(candidate, 28);
+  }
+  return candidate;
+}
+
+function nextDoseStep(){
+  const cfg = DRUG_CONFIG[state.profile.drug];
+  const idx = cfg.doseSteps.indexOf(state.profile.currentDose);
+  if(idx === -1 || idx === cfg.doseSteps.length - 1) return null;
+  return cfg.doseSteps[idx+1];
+}
+
+function suggestedNextSite(){
+  const idx = (state.profile.lastInjectionSiteIndex + 1) % INJECTION_SITES.length;
+  return { idx, label: INJECTION_SITES[idx] };
+}
+
+function renderMedicationCard(){
+  const p = state.profile;
+  const cfg = DRUG_CONFIG[p.drug];
+  const titrationDate = computeNextTitrationDate();
+  const titrationDday = diffDays(todayStr(), titrationDate);
+  const nextStep = nextDoseStep();
+  const recentDoses = [...state.doses].sort((a,b)=> a.date < b.date ? 1 : -1).slice(0,3);
+
+  let body = '';
+  if(p.route === 'injection'){
+    const nextDate = computeNextInjectionDate();
+    const dday = diffDays(todayStr(), nextDate);
+    const site = suggestedNextSite();
+    const canLogToday = !isDoseTakenOn(todayStr());
+    body = `
+      <div class="big-number">${p.currentDose}</div>
+      <div class="muted" style="margin-bottom:10px;">다음 투여일 ${nextDate} (${dday===0?'D-DAY':(dday>0?'D-'+dday:'D+'+Math.abs(dday))})</div>
+      <div class="row between" style="margin-bottom:10px;">
+        <span class="muted">추천 다음 부위</span>
+        <span class="pill">${site.label}</span>
+      </div>
+      ${canLogToday ? `
+        <div class="field" style="margin-bottom:8px;">
+          <label>투여 부위 선택</label>
+          <select id="siteSelect">
+            ${INJECTION_SITES.map((s,i) => `<option value="${i}" ${i===site.idx?'selected':''}>${s}</option>`).join('')}
+          </select>
+        </div>
+        <button class="btn block" id="logDoseBtn">오늘 투약 완료</button>
+      ` : `<button class="btn block secondary" disabled>오늘 투약 완료됨 ✓</button>`}
+    `;
+  }else{
+    const todayDose = state.doses.find(d => d.date === todayStr() && d.done);
+    body = `
+      <div class="big-number">${p.currentDose}</div>
+      <div class="muted" style="margin-bottom:10px;">매일 ${p.doseTime} 복용${p.fastingTimer ? ' · 복용 후 30분 공복 필요' : ''}</div>
+      ${todayDose ? `
+        <div class="row between"><span class="muted">복용 시각</span><span class="pill">${todayDose.takenAt}</span></div>
+        ${p.fastingTimer ? `<div id="fastingBox" style="margin-top:10px;"></div>` : ''}
+      ` : `<button class="btn block" id="logDoseBtn">오늘 복용 완료</button>`}
+    `;
+  }
+
+  return `
+  <div class="card">
+    <div class="card-head">
+      <h2>💉 투약 관리</h2>
+      <span class="tag">${p.route === 'injection' ? '주 1회' : '매일'}</span>
+    </div>
+    ${body}
+    <div class="divider"></div>
+    <div class="row between" style="margin-bottom:6px;">
+      <span class="muted">다음 증량 예상</span>
+      <span class="pill">${titrationDate} (${titrationDday<=0?'D-DAY':'D-'+titrationDday})</span>
+    </div>
+    ${titrationDday <= 0 && nextStep ? `
+      <button class="btn secondary block small" id="titrateBtn">용량 증량 확정 → ${nextStep}</button>
+    ` : ''}
+    ${recentDoses.length ? `
+      <div class="divider"></div>
+      <div class="muted" style="margin-bottom:6px;">최근 기록</div>
+      <div class="pill-row">
+        ${recentDoses.map(d => `<span class="pill">${fmtShort(d.date)} · ${d.dose}${d.site!==undefined?' · '+INJECTION_SITES[d.site]:''}</span>`).join('')}
+      </div>
+    ` : ''}
+  </div>`;
+}
+
+/* ---------- Module B: Symptoms ---------- */
+function renderSymptomCard(){
+  const today = todayStr();
+  const todayEntry = state.symptoms.find(s => s.date === today) || { nausea:0, fatigue:0, appetite:0 };
+  return `
+  <div class="card">
+    <div class="card-head">
+      <h2>🤢 부작용 · 식욕 로그</h2>
+      <span class="tag">오늘</span>
+    </div>
+    <form id="symptomForm">
+      ${renderSlider('nausea','메스꺼움', todayEntry.nausea)}
+      ${renderSlider('fatigue','피로감', todayEntry.fatigue)}
+      ${renderSlider('appetite','식욕 저하', todayEntry.appetite)}
+      <button type="submit" class="btn block">오늘 증상 기록</button>
+    </form>
+    <div class="divider"></div>
+    <div class="muted" style="margin-bottom:6px;">14일 추세</div>
+    <canvas id="symptomChart"></canvas>
+  </div>`;
+}
+function renderSlider(id, label, value){
+  return `
+    <div class="slider-item">
+      <div class="row between"><span class="muted">${label}</span><b id="${id}Val">${value}</b></div>
+      <input type="range" min="0" max="5" step="1" id="${id}Range" value="${value}">
+    </div>`;
+}
+
+/* ---------- Module C: Nutrition ---------- */
+function renderNutritionCard(){
+  const today = todayStr();
+  const entry = state.nutrition.find(n => n.date === today) || { protein:0, water:0 };
+  const p = state.profile;
+  const proteinPct = Math.min(100, Math.round((entry.protein / p.proteinGoal) * 100));
+  const waterDone = entry.water >= p.waterGoal;
+
+  return `
+  <div class="card">
+    <div class="card-head">
+      <h2>🍗 영양 추적</h2>
+      <span class="tag">오늘</span>
+    </div>
+    <div class="row between" style="margin-bottom:6px;">
+      <span class="muted">단백질</span>
+      <span><b>${entry.protein}</b> / ${p.proteinGoal}g</span>
+    </div>
+    <div class="progress-bar" style="margin-bottom:10px;"><div class="fill ${proteinPct>=100?'done':''}" style="width:${proteinPct}%;"></div></div>
+    <div class="row" style="margin-bottom:14px; gap:6px; flex-wrap:wrap;">
+      <button class="btn small secondary" data-protein="-10">-10g</button>
+      <button class="btn small secondary" data-protein="10">+10g</button>
+      <button class="btn small secondary" data-protein="6">+6g 계란</button>
+      <button class="btn small secondary" data-protein="23">+23g 닭가슴살</button>
+      <button class="btn small secondary" data-protein="25">+25g 쉐이크</button>
+    </div>
+    <div class="row between" style="margin-bottom:6px;">
+      <span class="muted">수분</span>
+      <span><b>${entry.water}</b> / ${p.waterGoal}잔 ${waterDone ? '✓' : ''}</span>
+    </div>
+    <div class="cup-row" style="margin-bottom:10px;">
+      ${Array.from({length: p.waterGoal}).map((_,i) => `<div class="cup ${i < entry.water ? 'filled':''}">${i < entry.water ? '💧' : ''}</div>`).join('')}
+    </div>
+    <div class="row" style="gap:6px;">
+      <button class="btn small secondary" data-water="-1">-1잔</button>
+      <button class="btn small secondary" data-water="1">+1잔</button>
+    </div>
+  </div>`;
+}
+
+/* ---------- Module D: Progress ---------- */
+function renderProgressCard(){
+  const p = state.profile;
+  const sorted = [...state.weights].sort((a,b)=> a.date < b.date ? -1 : 1);
+  const latest = sorted.length ? sorted[sorted.length-1].kg : p.startWeight;
+  const lost = (p.startWeight - latest);
+  const remaining = (latest - p.goalWeight);
+  const nsvNotes = sorted.filter(w => w.nsv).slice(-5).reverse();
+
+  return `
+  <div class="card">
+    <div class="card-head">
+      <h2>⚖️ 체중 · 성과</h2>
+      <span class="tag">${sorted.length}건 기록</span>
+    </div>
+    <div class="row between" style="margin-bottom:10px;">
+      <div><div class="muted">현재</div><div class="big-number">${latest.toFixed(1)}kg</div></div>
+      <div style="text-align:right;"><div class="muted">시작 대비</div><div class="big-number" style="color:${lost>=0?'#10b981':'#ef4444'}; font-size:1.4rem;">${lost>=0?'-':'+'}${Math.abs(lost).toFixed(1)}kg</div></div>
+    </div>
+    <div class="muted" style="margin-bottom:12px;">목표까지 ${remaining>0? remaining.toFixed(1)+'kg 남음' : '목표 달성! 🎉'}</div>
+    <canvas id="weightChart"></canvas>
+    <div class="divider"></div>
+    <form id="weightForm" class="field-row" style="align-items:end;">
+      <div class="field" style="margin-bottom:0;">
+        <label>오늘 체중 (kg)</label>
+        <input type="number" step="0.1" id="weightInput" placeholder="${latest.toFixed(1)}" required>
+      </div>
+      <button type="submit" class="btn" style="height:42px;">기록</button>
+    </form>
+    <div class="field" style="margin-top:10px; margin-bottom:0;">
+      <label>비척도 성과 (NSV)</label>
+      <input type="text" id="nsvInput" placeholder="예: 청바지가 헐렁해짐">
+    </div>
+    ${nsvNotes.length ? `<div class="nsv-list">${nsvNotes.map(n => `<div class="nsv-item"><div class="d">${n.date}</div>${n.nsv}</div>`).join('')}</div>` : ''}
+  </div>`;
+}
+
+/* ============================================================
+   CHECKLIST + STREAK
+   ============================================================ */
+function todayChecklistStatus(){
+  const today = todayStr();
+  const p = state.profile;
+  const takenToday = state.doses.some(d => d.date === today && d.done);
+  const medDone = p.route === 'oral'
+    ? takenToday
+    : (takenToday || diffDays(today, computeNextInjectionDate()) > 0);
+  const symptomDone = state.symptoms.some(s => s.date === today);
+  const nutritionEntry = state.nutrition.find(n => n.date === today);
+  const nutritionDone = !!nutritionEntry && (nutritionEntry.protein > 0 || nutritionEntry.water > 0);
+  const weightDone = state.weights.some(w => w.date === today);
+  return [
+    { key:'med', label:'투약 관리 확인', done: medDone },
+    { key:'symptom', label:'부작용 기록', done: symptomDone },
+    { key:'nutrition', label:'영양 기록', done: nutritionDone },
+    { key:'weight', label:'체중 기록', done: weightDone }
+  ];
+}
+
+function renderChecklist(){
+  const items = todayChecklistStatus();
+  return `
+  <div class="checklist">
+    <div class="card-head">
+      <h2>✅ 오늘의 체크리스트</h2>
+      <span class="tag">${items.filter(i=>i.done).length}/${items.length}</span>
+    </div>
+    ${items.map(i => `
+      <div class="checklist-item ${i.done?'done':''}">
+        <div class="check-dot ${i.done?'done':''}">${i.done?'✓':''}</div>
+        <span class="label">${i.label}</span>
+      </div>
+    `).join('')}
+  </div>`;
+}
+
+function maybeUpdateStreak(allDone){
+  const today = todayStr();
+  if(!allDone) return;
+  if(state.streak.lastCheckDate === today) return;
+  if(state.streak.lastCheckDate && diffDays(state.streak.lastCheckDate, today) === 1){
+    state.streak.current += 1;
+  }else{
+    state.streak.current = 1;
+  }
+  state.streak.best = Math.max(state.streak.best, state.streak.current);
+  state.streak.lastCheckDate = today;
+  saveState();
+}
+
+function renderDisclaimer(){
+  return `<div class="disclaimer">⚕️ 이 앱은 자기관리 기록 도구이며 의료적 조언을 대체하지 않습니다. 용량 조정·부작용 대응은 반드시 처방 의사와 상의하세요.</div>`;
+}
+
+/* ============================================================
+   EVENTS
+   ============================================================ */
+function bindDashboardEvents(){
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    if(confirm('모든 기록을 초기화하고 다시 온보딩을 시작할까요?')){
+      localStorage.removeItem(STORAGE_KEY);
+      state = DEFAULT_STATE();
+      render();
+    }
+  });
+
+  const logDoseBtn = document.getElementById('logDoseBtn');
+  if(logDoseBtn){
+    logDoseBtn.addEventListener('click', () => {
+      const p = state.profile;
+      const today = todayStr();
+      if(p.route === 'injection'){
+        const siteIdx = parseInt(document.getElementById('siteSelect').value, 10);
+        state.doses.push({ date: today, dose: p.currentDose, site: siteIdx, done: true });
+        p.lastInjectionSiteIndex = siteIdx;
+      }else{
+        const now = new Date();
+        const takenAt = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+        state.doses.push({ date: today, dose: p.currentDose, takenAt, done: true });
+      }
+      saveState();
+      render();
+    });
+  }
+
+  const titrateBtn = document.getElementById('titrateBtn');
+  if(titrateBtn){
+    titrateBtn.addEventListener('click', () => {
+      const next = nextDoseStep();
+      if(next){
+        state.profile.currentDose = next;
+        state.profile.doseStartDate = todayStr();
+        saveState();
+        render();
+      }
+    });
+  }
+
+  ['nausea','fatigue','appetite'].forEach(id => {
+    const range = document.getElementById(id+'Range');
+    if(range){
+      range.addEventListener('input', () => {
+        document.getElementById(id+'Val').textContent = range.value;
+      });
+    }
+  });
+  const symptomForm = document.getElementById('symptomForm');
+  if(symptomForm){
+    symptomForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const today = todayStr();
+      const entry = {
+        date: today,
+        nausea: parseInt(document.getElementById('nauseaRange').value,10),
+        fatigue: parseInt(document.getElementById('fatigueRange').value,10),
+        appetite: parseInt(document.getElementById('appetiteRange').value,10)
+      };
+      const idx = state.symptoms.findIndex(s => s.date === today);
+      if(idx >= 0) state.symptoms[idx] = entry; else state.symptoms.push(entry);
+      saveState();
+      render();
+    });
+  }
+
+  document.querySelectorAll('[data-protein]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const delta = parseInt(btn.getAttribute('data-protein'), 10);
+      const today = todayStr();
+      let entry = state.nutrition.find(n => n.date === today);
+      if(!entry){ entry = { date: today, protein:0, water:0 }; state.nutrition.push(entry); }
+      entry.protein = Math.max(0, entry.protein + delta);
+      saveState();
+      render();
+    });
+  });
+  document.querySelectorAll('[data-water]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const delta = parseInt(btn.getAttribute('data-water'), 10);
+      const today = todayStr();
+      let entry = state.nutrition.find(n => n.date === today);
+      if(!entry){ entry = { date: today, protein:0, water:0 }; state.nutrition.push(entry); }
+      entry.water = Math.max(0, entry.water + delta);
+      saveState();
+      render();
+    });
+  });
+
+  const weightForm = document.getElementById('weightForm');
+  if(weightForm){
+    weightForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const today = todayStr();
+      const kg = parseFloat(document.getElementById('weightInput').value);
+      const nsv = document.getElementById('nsvInput').value.trim();
+      if(isNaN(kg)) return;
+      const idx = state.weights.findIndex(w => w.date === today);
+      if(idx >= 0){ state.weights[idx].kg = kg; if(nsv) state.weights[idx].nsv = nsv; }
+      else{ state.weights.push({ date: today, kg, nsv }); }
+      saveState();
+      render();
+    });
+  }
+}
+
+/* ============================================================
+   CHARTS
+   ============================================================ */
+function renderSymptomChart(){
+  const canvas = document.getElementById('symptomChart');
+  if(!canvas) return;
+  const days = [];
+  for(let i=13;i>=0;i--) days.push(addDays(todayStr(), -i));
+  const dataFor = (key) => days.map(d => {
+    const e = state.symptoms.find(s => s.date === d);
+    return e ? e[key] : null;
+  });
+  if(symptomChart) symptomChart.destroy();
+  symptomChart = new Chart(canvas, {
+    type: 'line',
+    data: {
+      labels: days.map(fmtShort),
+      datasets: [
+        { label:'메스꺼움', data: dataFor('nausea'), borderColor:'#14b8a6', backgroundColor:'transparent', tension:0.3, spanGaps:true },
+        { label:'피로감', data: dataFor('fatigue'), borderColor:'#0f172a', backgroundColor:'transparent', tension:0.3, spanGaps:true }
+      ]
+    },
+    options: {
+      responsive:true,
+      plugins:{ legend:{ display:true, labels:{ font:{ size:10 } } } },
+      scales:{ y:{ min:0, max:5, ticks:{ stepSize:1 } } }
+    }
+  });
+}
+
+function renderWeightChart(){
+  const canvas = document.getElementById('weightChart');
+  if(!canvas) return;
+  const sorted = [...state.weights].sort((a,b)=> a.date < b.date ? -1 : 1);
+  if(weightChart) weightChart.destroy();
+  weightChart = new Chart(canvas, {
+    type: 'line',
+    data: {
+      labels: sorted.map(w => fmtShort(w.date)),
+      datasets: [{ label:'체중(kg)', data: sorted.map(w => w.kg), borderColor:'#14b8a6', backgroundColor:'rgba(20,184,166,0.1)', fill:true, tension:0.3 }]
+    },
+    options: {
+      responsive:true,
+      plugins:{ legend:{ display:false } },
+      scales:{ y:{ ticks:{ font:{ size:10 } } } }
+    }
+  });
+}
+
+/* ============================================================
+   FASTING TIMER (oral semaglutide, 30 min after intake)
+   ============================================================ */
+function setupFastingInterval(){
+  if(fastingIntervalId) clearInterval(fastingIntervalId);
+  const p = state.profile;
+  if(!p || p.route !== 'oral' || !p.fastingTimer) return;
+  const box = document.getElementById('fastingBox');
+  if(!box) return;
+  const today = todayStr();
+  const dose = state.doses.find(d => d.date === today && d.done);
+  if(!dose || !dose.takenAt) return;
+
+  function update(){
+    const [h,m] = dose.takenAt.split(':').map(Number);
+    const takenTime = new Date();
+    takenTime.setHours(h, m, 0, 0);
+    const endTime = new Date(takenTime.getTime() + 30*60000);
+    const remainMs = endTime - new Date();
+    const el = document.getElementById('fastingBox');
+    if(!el) return;
+    if(remainMs <= 0){
+      el.innerHTML = `<div class="pill" style="background:var(--mint-light); border-color:var(--mint);">✓ 공복 시간 완료 — 음식 섭취 가능</div>`;
+    }else{
+      const mm = Math.floor(remainMs/60000);
+      const ss = Math.floor((remainMs%60000)/1000);
+      el.innerHTML = `<div class="pill" style="background:#fef3c7; border-color:#f59e0b;">⏳ 공복 유지 남은 시간 ${mm}:${String(ss).padStart(2,'0')}</div>`;
+    }
+  }
+  update();
+  fastingIntervalId = setInterval(update, 1000);
+}
+
+render();
+</script>
+</body>
+</html>

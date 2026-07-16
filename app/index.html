@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<title>플라시보 마운자로 & GLP-1 자기관리</title>
+<style>
+  :root{
+    --navy:#0f172a; --mint:#14b8a6; --mint-light:#ccfbf1; --mint-dark:#0f766e;
+    --bg:#f4f7f9; --card:#ffffff; --border:#e2e8f0; --navy-light:#334155;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--bg); color:var(--navy); min-height:100vh;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Pretendard","Apple SD Gothic Neo",Roboto,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:520px; margin:0 auto; padding:40px 20px 60px;}
+  header{background:linear-gradient(135deg,var(--navy),#164e46); color:#fff; border-radius:20px; padding:32px 24px; margin-bottom:24px;}
+  header .tag{display:inline-block; background:rgba(255,255,255,.15); padding:4px 12px; border-radius:20px; font-size:.72rem; margin-bottom:12px;}
+  header h1{margin:0 0 8px; font-size:1.5rem; letter-spacing:-.02em;}
+  header p{margin:0; opacity:.85; font-size:.88rem; line-height:1.6;}
+  .card-link{display:block; background:var(--card); border:1px solid var(--border); border-radius:18px; padding:20px; margin-bottom:14px; text-decoration:none; color:inherit; box-shadow:0 1px 3px rgba(15,23,42,.05); transition:transform .1s;}
+  .card-link:active{transform:scale(.98);}
+  .card-link .badge{display:inline-block; font-size:.65rem; font-weight:700; padding:3px 10px; border-radius:999px; background:var(--mint-light); color:var(--mint-dark); margin-bottom:10px;}
+  .card-link h2{margin:0 0 6px; font-size:1.05rem; font-weight:800; color:var(--navy);}
+  .card-link p{margin:0; font-size:.82rem; color:var(--navy-light); line-height:1.55;}
+  .card-link.featured{border:1.5px solid var(--mint);}
+  footer{text-align:center; font-size:.7rem; color:var(--navy-light); margin-top:28px; line-height:1.6;}
+  footer a{color:var(--mint-dark);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="tag">GLP-1 자기관리 프로젝트</span>
+    <h1>플라시보 마운자로</h1>
+    <p>마운자로·위고비 같은 GLP-1 비만치료제 사용자를 위한 자기관리 웹앱 모음. 서버·계정 없이 브라우저에서 바로 실행되고, 데이터는 이 기기에만 저장됩니다.</p>
+  </header>
+
+  <a class="card-link featured" href="플라시보_마운자로.html">
+    <span class="badge">⭐ 메인 앱</span>
+    <h2>💉 플라시보 마운자로</h2>
+    <p>실제 투약 관리(용량·부위 로테이션·증량 스케줄) + "증량 보류"로 실투약 절감 + 데일리 리추얼 + 야식 SOS + GLP-1 백과사전(17주제)까지 통합된 최신 버전입니다.</p>
+  </a>
+
+  <a class="card-link" href="glp1-dashboard.html">
+    <span class="badge" style="background:#e0e7ff;color:#3730a3;">초기 버전</span>
+    <h2>📊 GLP-1 실투약 대시보드</h2>
+    <p>투약·부작용·영양·체중 4모듈 기록용 대시보드. 메인 앱의 전신으로, 체중 추세 차트를 아직 메인 앱에 이식하지 않아 참고용으로 남겨뒀습니다.</p>
+  </a>
+
+  <a class="card-link" href="마운자로_위고비_쉽게보기.html">
+    <span class="badge" style="background:#fef3c7;color:#92400e;">교육 자료</span>
+    <h2>📖 마운자로·위고비 쉽게 이해하기</h2>
+    <p>GLP-1 작용 원리, 부작용 대처, 개발 비하인드, 시장·비용·정책까지 다루는 17개 섹션 원본 자료(일러스트 포함). 메인 앱의 "알아보기" 탭에도 흡수돼 있습니다.</p>
+  </a>
+
+  <footer>
+    ⚕️ 이 프로젝트의 모든 앱은 자기관리 기록·심리적 지원 도구이며 의학적 진단·처방을 대체하지 않습니다.<br>
+    <a href="https://github.com/peter-cho-70/diet-do-it">GitHub 저장소</a>에서 소스·기획 문서를 볼 수 있습니다.
+  </footer>
+</div>
+</body>
+</html>
